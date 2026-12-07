@@ -1,30 +1,30 @@
-# Lab 07 — Triển khai Azure Container Apps
+# Lab 07 — Deploying Azure Container Apps
 
-**Thời gian:** 60–90 phút. **Mục tiêu:** hiểu container app, environment, revision và ingress. **Chuẩn bị:** subscription hoạt động; quyền tạo resource group và tài nguyên; region hỗ trợ Container Apps. Kiểm tra giá trước khi tạo, đặc biệt environment và log workspace.
+**Time:** 60–90 minutes. **Goal:** Understand a container app, environment, revision, and ingress. **Preparation:** An active subscription, permission to create a resource group and resources, and a region that supports Container Apps. Check pricing before creating resources, especially for the environment and log workspace.
 
-## Tình huống và yêu cầu
+## Scenario and requirements
 
-Đội phát triển muốn chạy một web container có endpoint công khai, có thể cập nhật phiên bản và giảm số replica khi không có lưu lượng.
+The development team wants to run a web container with a public endpoint, update its version, and scale to zero when there is no traffic.
 
-1. Tạo resource group `rg-azurelab-07` và Container Apps environment trong region được hỗ trợ.
-2. Tạo container app `lab-web` sử dụng quickstart image của Azure Container Apps hiển thị trong Portal. Bật ingress external, target port đúng với image; đặt minimum replicas 0 và maximum replicas 2 nếu SKU hỗ trợ.
-3. Mở URL trong Overview và ghi HTTP status. Xem revision và tìm nơi xem log của ứng dụng. Ghi lại tên environment và FQDN.
-4. Thay đổi một cấu hình revision như giới hạn CPU/memory hợp lệ, tạo revision mới và xem revision active. Không cần xóa revision cũ.
+1. Create resource group `rg-azurelab-07` and a Container Apps environment in a supported region.
+2. Create container app `lab-web` using the Azure Container Apps quickstart image shown in the portal. Enable external ingress, set the correct target port for the image, and set minimum replicas to 0 and maximum replicas to 2 if the SKU supports it.
+3. Open the URL from Overview and record the HTTP status. Inspect the revision and find where to view the application logs. Record the environment name and FQDN.
+4. Change a revision configuration, such as a valid CPU/memory limit, create a new revision, and inspect the active revision. You do not need to delete the old revision.
 
-## Gợi ý tự làm
+## Hints
 
-Tìm **Container Apps** trên Portal → Create. Màn hình tạo thường có các mục Environment, Container, Ingress, Scale; tìm quickstart image trong phần cấu hình container. Nếu không truy cập được, kiểm tra ingress, target port và trạng thái revision trước khi thay đổi image. Khi min replicas bằng 0, lần truy cập đầu có thể cần thời gian khởi động.
+In the portal, find **Container Apps** → Create. The create screen usually has Environment, Container, Ingress, and Scale sections; look for the quickstart image in the container settings. If the app is unreachable, check ingress, target port, and revision status before changing the image. With minimum replicas set to zero, the first request may take longer while the app starts.
 
-Tham khảo [quickstart Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/get-started) và [ingress](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview).
+See the [Container Apps quickstart](https://learn.microsoft.com/en-us/azure/container-apps/get-started) and [Ingress overview](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview).
 
-## Kiểm tra và câu hỏi
+## Verification and questions
 
-Gửi tên group và app. Người kiểm tra dùng `az containerapp show -g rg-azurelab-07 -n lab-web` để kiểm tra environment, ingress, image, target port, min/max replicas và FQDN; `az containerapp revision list -g rg-azurelab-07 -n lab-web` để xem revisions. Thử HTTP endpoint nếu mạng cho phép. Thiếu extension hoặc quyền sẽ báo riêng; số revision không chứng minh chính xác thao tác bạn đã thực hiện nếu không có lịch sử phù hợp.
+Share the resource group and app names. The reviewer will use `az containerapp show -g rg-azurelab-07 -n lab-web` to check the environment, ingress, image, target port, minimum/maximum replicas, and FQDN; `az containerapp revision list -g rg-azurelab-07 -n lab-web` lists revisions. Test the HTTP endpoint if network access permits. Missing extensions or permissions will be reported separately. The number of revisions does not prove exactly what you did unless suitable history is available.
 
-- Container Apps environment và container app khác nhau thế nào?
-- External ingress và target port có nhiệm vụ gì?
-- Tại sao min replicas 0 ảnh hưởng đến lần truy cập đầu?
+- How does a Container Apps environment differ from a container app?
+- What do external ingress and target port do?
+- Why does setting minimum replicas to zero affect the first request?
 
-## Dọn dẹp
+## Cleanup
 
-Kiểm tra tên group và tài nguyên, rồi xóa group trên Portal sau khi kiểm tra. Kiểm tra log workspace, public IP hoặc tài nguyên liên quan có nằm ngoài group hay không; chỉ xóa tài nguyên được tạo cho lab.
+Verify the resource group and its resources, then delete the group in the portal after review. Check whether the log workspace, public IP, or related resources are outside the group; delete only resources created for this lab.

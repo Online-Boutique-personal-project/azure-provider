@@ -1,19 +1,19 @@
-# Lab 13 — DR, business continuity và reliability
+# Lab 13 — Disaster Recovery, Business Continuity, and Reliability
 
-**Thời gian:** 3–5 giờ qua nhiều buổi. **Phụ thuộc:** Lab 06, 09, 10, 12; phải có backup đã kiểm tra. **Chi phí:** thời gian cluster chạy, rebuild và backup; không tạo cluster thứ hai thường trực.
+**Time:** 3–5 hours across multiple sessions. **Prerequisites:** Labs 06, 09, 10, and 12; a verified backup. **Cost:** Cluster runtime, rebuild, and backup; do not keep a second cluster running continuously.
 
-## Tình huống
+## Scenario
 
-Giả lập mất workload hoặc môi trường lab. Xác định dịch vụ tối thiểu, phục hồi và đo kết quả trong phạm vi một region.
+Simulate losing a workload or lab environment. Identify the minimum services needed, restore them, and measure the result within one region.
 
-## Yêu cầu
+## Requirements
 
-1. Định nghĩa một user journey của Boutique, SLI availability/latency, mục tiêu SLO và cách đo; ghi rõ một buổi chạy ngắn không chứng minh SLO dài hạn. Lập bảng dependency, mode suy giảm, RTO/RPO mục tiêu và trách nhiệm.
-2. Diễn tập workload failure trong namespace lab: ghi baseline, làm hỏng readiness hoặc dừng một backend có thể khôi phục, quan sát dashboard/traces/logs, xác định impact và làm theo runbook. Ghi timeline UTC, giả thuyết, bằng chứng, khôi phục và cải tiến.
-3. Diễn tập DR **tùy chọn, phá hủy có chủ đích**: sau khi người học xác định scope và backup, xem plan destroy của stack lab, kiểm tra Terraform state/backend, image và secrets; khôi phục cluster, bootstrap Argo CD, restore database mẫu và test journey. Nếu chưa sẵn sàng, viết tabletop runbook và đánh dấu chưa diễn tập thực tế.
-4. Đo thời gian khôi phục từ thời điểm sự cố đến khi journey hoạt động; so sánh dữ liệu trước/sau để tính mất dữ liệu. So sánh với RTO/RPO đặt ra, ghi nguyên nhân không đạt. Thiết kế dự phòng cross-region trên giấy, nêu DNS, dữ liệu, secrets, quota và chi phí; không tự khẳng định regional failover đã được thử.
-5. Viết postmortem không đổ lỗi: impact, detection, timeline, nguyên nhân, recovery, hai hành động phòng ngừa có owner/due date và cách xác minh.
+1. Define a Boutique user journey, availability/latency SLI, SLO target, and measurement method. Record that a short exercise does not prove a long-term SLO. Create a dependency table with degraded modes, RTO/RPO targets, and owners.
+2. Run a workload failure exercise in the lab namespace: record a baseline, break readiness or stop a recoverable backend, inspect dashboards/traces/logs, identify impact, and follow the runbook. Record a UTC timeline, hypothesis, evidence, recovery, and improvement.
+3. Optional **destructive DR exercise:** after defining scope and verifying backups, review the lab stack's Terraform destroy plan, state/backend, images, and secrets; restore the cluster, bootstrap Argo CD, restore the sample database, and test the user journey. If not ready, write a tabletop runbook and mark the live exercise NOT PERFORMED.
+4. Measure recovery from incident start until the journey works; compare data before/after to estimate data loss. Compare results with the RTO/RPO targets and document any gaps. Design cross-region failover on paper, including DNS, data, secrets, quota, and cost; do not claim regional failover was tested.
+5. Write a blameless postmortem: impact, detection, timeline, root cause, recovery, two preventive actions with owners/due dates, and how to verify them.
 
-## Kiểm tra / dọn dẹp
+## Verification and cleanup
 
-Dùng Git commit, Terraform plan/run, trạng thái Argo, dashboard, logs/events và kết quả restore có timestamps. Không suy luận RTO/RPO từ cấu hình. Thiếu dữ liệu hoặc chỉ tabletop → CHƯA KIỂM TRA DR thực tế. Sau diễn tập xóa tài nguyên lab theo kế hoạch và kiểm tra chi phí. Không phá hủy tài nguyên ngoài lab.
+Use Git commits, Terraform plan/run, Argo status, dashboards, logs/events, and timestamped restore results. Do not infer RTO/RPO from configuration. If data is missing or the exercise was tabletop only, mark actual DR NOT CHECKED. After the exercise, clean up lab resources according to plan and check costs. Do not destroy resources outside the lab.

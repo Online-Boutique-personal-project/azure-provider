@@ -1,26 +1,26 @@
-# Lab 11 — DevSecOps từ PR đến ACR và Argo CD
+# Lab 11 — DevSecOps from Pull Request to ACR and Argo CD
 
-**Thời gian:** 3–4 giờ. **Phụ thuộc:** Lab 04, 05, 09; GitHub repo bạn quản lý. **Chi phí:** kiểm tra GitHub Actions minutes, quota registry và tính năng có sẵn trước khi bật dịch vụ trả phí.
+**Time:** 3–4 hours. **Prerequisites:** Labs 04, 05, and 09; a GitHub repository you manage. **Cost:** Check GitHub Actions minutes, registry quota, and available features before enabling paid services.
 
-## Tình huống
+## Scenario
 
-Một thay đổi service phải được review, quét và triển khai có thể truy vết, trong khi PR không tin cậy không tiếp cận credentials hoặc state.
+A service change must be reviewed, scanned, and deployed with traceability, while untrusted pull requests must not gain access to credentials or state.
 
-## Yêu cầu
+## Requirements
 
-1. Lập threat model ngắn cho PR, runner, OIDC, ACR, GitOps và AKS: tài sản, principal, trust boundary và đường rò rỉ secret. Vẽ luồng identity build/push và identity runtime khác nhau.
-2. CI PR chạy formatter/tests phù hợp repo, quét dependency, secret giả, IaC và container image bằng công cụ được cài/chọn phù hợp. Ghi version, phạm vi, hạn chế và false positive; dùng chuỗi kiểm thử được công cụ công bố, không đưa credential thật vào Git. Không fail toàn bộ pipeline dựa trên kết quả chưa phân loại; nêu chính sách severity và ngoại lệ có thời hạn.
-3. Tạo SBOM cho một image, lưu artifact với retention và quyền phù hợp; đối chiếu image digest trong scan/SBOM với digest triển khai. SBOM không chứng minh không có lỗ hổng. Không public hóa artifact nhạy cảm.
-4. Sau merge, workflow với quyền GitHub tối thiểu và Azure OIDC đúng subject build/push ACR. Tạo PR cập nhật image digest vào GitOps; Argo CD sync sau review. Pin action bằng commit SHA; không để PR từ fork chạy code chưa tin cậy với cloud credentials/state hoặc `pull_request_target` có quyền ghi.
-5. Chứng minh một finding giả bị phát hiện, ghi phương án xử lý và xác nhận pipeline phục hồi. Kiểm tra không có secret trong logs. Lập bảng quyền và scope cho từng job.
+1. Create a short threat model for pull requests, runners, OIDC, ACR, GitOps, and AKS: assets, principals, trust boundaries, and secret-exposure paths. Draw separate identity flows for build/push and runtime.
+2. On pull requests, CI should run the appropriate formatter/tests for the repository and scan dependencies, synthetic secrets, IaC, and container images using suitable installed/chosen tools. Record versions, scope, limitations, and false positives. Use test strings published by the tool; never put real credentials in Git. Do not fail the entire pipeline based on untriaged results; document severity policy and time-limited exceptions.
+3. Generate an SBOM for an image and store it as an artifact with appropriate retention and access. Compare the image digest in the scan/SBOM with the deployed digest. An SBOM does not prove the image has no vulnerabilities. Do not publish sensitive artifacts.
+4. After merge, use a workflow with minimal GitHub permissions and Azure OIDC whose subject is correct to build/push to ACR. Create a PR updating the image digest in GitOps; Argo CD syncs after review. Pin actions by commit SHA. Do not let untrusted fork PRs run unreviewed code with cloud credentials/state or use a write-enabled `pull_request_target` workflow.
+5. Prove a synthetic finding is detected, record how it is handled, and confirm the pipeline recovers. Check that logs contain no secrets. Create a permissions/scope table for each job.
 
-## Gợi ý và kiểm tra
+## Hints and verification
 
-Kiểm tra GitHub run, workflow, OIDC federated subject, ACR mode, role push/pull và `kubectl` image digest; đối chiếu scan/SBOM với digest, PR, Argo revision và workload. Nếu thiếu quyền repo, phần CI là CHƯA KIỂM TRA. Cơ chế scan khác nhau tùy plan; không bắt buộc dịch vụ trả phí. Tham khảo [GitHub OIDC Azure](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect).
+Inspect the GitHub run and workflow, OIDC federated subject, ACR mode, push/pull roles, and `kubectl` image digest. Compare the scan/SBOM digest with the PR, Argo revision, and workload. If repository access is unavailable, mark the CI portion NOT CHECKED. Scanning features vary by plan; paid services are not required. See [GitHub OIDC for Azure](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect).
 
-## Câu hỏi / dọn dẹp
+## Questions and cleanup
 
-- Vì sao scan tag mutable không đủ chứng minh image đang chạy đã được quét?
-- Vì sao plan PR có thể truy cập state nhạy cảm?
+- Why is scanning a mutable tag insufficient to prove the running image was scanned?
+- Why might a PR plan need access to sensitive state?
 
-Xóa findings và sample giả theo chính sách repo, thu hồi credentials/role riêng của lab khi xong. Xem lượng GitHub minutes và storage artifacts.
+Remove synthetic findings and samples according to repository policy; revoke lab-only credentials/roles when finished. Review GitHub Actions minutes and artifact storage.

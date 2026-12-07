@@ -1,19 +1,19 @@
-# Lab 14 — Cloud security, governance và bằng chứng audit
+# Lab 14 — Cloud Security, Governance, and Audit Evidence
 
-**Thời gian:** 2–4 giờ. **Phụ thuộc:** Lab 01, 04–07. **Chi phí:** dùng cấu hình và log sẵn có; các gói Defender hoặc dữ liệu log bổ sung có thể tính phí, không bật nếu chưa xem giá.
+**Time:** 2–4 hours. **Prerequisites:** Labs 01 and 04–07. **Cost:** Use existing configuration/logs; Defender plans or extra log ingestion may incur charges. Do not enable them before checking pricing.
 
-## Tình huống
+## Scenario
 
-Bạn cần chứng minh ai có thể làm gì và phát hiện cấu hình sai trong phạm vi resource group lab.
+You need to show who can do what and detect misconfiguration within the lab resource group.
 
-## Yêu cầu
+## Requirements
 
-1. Lập asset inventory: resource, owner, dữ liệu, network exposure, identity, inherited role, quản lý bởi Terraform/Argo hay thủ công. Bao gồm state backend và node group; tránh lộ ID/cấu hình nhạy cảm trong báo cáo công khai.
-2. Kiểm tra Storage không anonymous, HTTPS, đường truy cập mạng và cấu hình encryption; kiểm tra Key Vault RBAC, protected networking theo thiết kế và identity runtime. Phân biệt encryption at rest mặc định với customer-managed key; không tuyên bố CMK nếu chưa cấu hình.
-3. Kiểm tra AKS API, public ingress, pod security và các role thừa dựa trên ma trận identity; `Reader` không bao gồm mọi data-plane permission. Bằng chứng negative test dùng principal chỉ đọc và scope lab; không thay đổi hoặc test trái phép đối với tài nguyên khác.
-4. Thực hành phát hiện một cấu hình sai **giả lập và giới hạn phạm vi**, ưu tiên phân tích manifest/IaC local hoặc tài nguyên lab; ghi rủi ro, khắc phục và xác minh lại. Không public hóa dữ liệu giả nếu không cần.
-5. Tạo bảng evidence mô phỏng audit: control, mục tiêu, owner, bằng chứng, thời gian, phạm vi, limitation và kết quả. Nêu điểm còn thiếu để đánh giá ISO 27001/SOC 2; không tuyên bố chứng nhận.
+1. Create an asset inventory: resource, owner, data, network exposure, identity, inherited roles, and whether Terraform, Argo, or a person manages it. Include the state backend and node group; do not expose IDs/sensitive configuration in public reports.
+2. Check Storage anonymous access, HTTPS, network access, and encryption configuration. Check Key Vault RBAC, network protection as designed, and runtime identity. Distinguish default encryption at rest from customer-managed keys; do not claim CMK unless configured.
+3. Review AKS API, public ingress, Pod security, and excess roles against the identity matrix. Reader does not include every data-plane permission. Run negative tests only with a read-only principal and within lab scope; do not modify or test resources outside your authorization.
+4. Detect one **simulated, scoped** misconfiguration, preferably by analyzing local manifests/IaC or lab resources. Record its risk, fix, and re-verification. Do not publish synthetic data unnecessarily.
+5. Create a sample audit-evidence table: control, objective, owner, evidence, timestamp, scope, limitation, and result. Identify gaps relevant to ISO 27001/SOC 2; do not claim certification.
 
-## Kiểm tra / dọn dẹp
+## Verification and cleanup
 
-Đối chiếu Azure CLI/API, role assignments gồm scope kế thừa, cấu hình mạng, commit/run và bản ghi negative test. Thiếu group memberships, deny/condition hoặc quyền đọc thì ghi CHƯA KIỂM TRA thay vì khẳng định least privilege tuyệt đối. Thu hồi quyền giả lập và dọn artefact chứa thông tin nhạy cảm.
+Compare Azure CLI/API results, direct and inherited role assignments, network configuration, commits/runs, and negative-test records. If group membership, deny assignments/conditions, or read permissions cannot be inspected, mark NOT CHECKED instead of claiming absolute least privilege. Revoke simulated permissions and clean up artifacts containing sensitive information.

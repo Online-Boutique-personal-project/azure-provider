@@ -1,32 +1,32 @@
-# Lab 03 — Web app và Blob bằng managed identity
+# Lab 03 — Web App and Blob Access with Managed Identity
 
-**Thời gian:** 90–150 phút. **Phụ thuộc:** Lab 01. **Chi phí:** App Service plan, Storage, requests; kiểm tra SKU trước khi tạo.
+**Time:** 90–150 minutes. **Prerequisite:** Lab 01. **Cost:** App Service plan, Storage, and requests; check SKU pricing before creation.
 
-## Tình huống
+## Scenario
 
-Bạn cần một web app nhỏ đọc một tệp mẫu trong Blob mà không lưu storage key. Online Boutique hiện không có sẵn chức năng này; bài này dùng ứng dụng mẫu riêng và không giả định frontend repo đã tích hợp Storage.
+You need a small web app that reads a sample file from Blob Storage without storing a storage key. Online Boutique does not include this feature; this lab uses a separate sample app and does not assume the repository's frontend already integrates with Storage.
 
-## Yêu cầu
+## Requirements
 
-1. Tạo StorageV2 Standard LRS, HTTPS only, tắt anonymous blob access; container `lab-content` private. Upload `welcome.txt` có nội dung giả.
-2. Tạo App Service Linux với runtime và SKU phù hợp. Bật system-assigned managed identity và HTTPS only.
-3. Cấp identity role `Storage Blob Data Reader` tại scope container nếu khả dụng. Trên một app mẫu của bạn, dùng Azure Identity và Blob SDK lấy `welcome.txt` bằng managed identity; endpoint trả nội dung mẫu. Không sử dụng access key, connection string hoặc SAS trong source/settings.
-4. Kiểm tra endpoint và thử từ chối truy cập anonymous tới blob. Nếu app chưa có source, tự tạo app nhỏ theo tài liệu Azure SDK; lưu source riêng và không thay đổi repo Online Boutique chưa được yêu cầu.
+1. Create a StorageV2 Standard LRS account, require HTTPS, disable anonymous blob access, and create a private container named `lab-content`. Upload a file named `welcome.txt` containing synthetic content.
+2. Create an App Service Linux app with a suitable runtime and SKU. Enable a system-assigned managed identity and HTTPS only.
+3. Assign the identity the `Storage Blob Data Reader` role at the container scope if available. In a sample app of your own, use Azure Identity and the Blob SDK to read `welcome.txt` with managed identity; have the endpoint return the sample content. Do not use an access key, connection string, or SAS in source/settings.
+4. Test the endpoint and verify anonymous access to the blob is denied. If you do not yet have app source, create a small app using the Azure SDK documentation; keep its source separate and do not modify the Online Boutique repository unless asked.
 
-## Gợi ý
+## Hints
 
-Portal → Storage account → Data storage → Containers; App Service → Identity → System assigned; Storage container → Access Control (IAM). Role assignment có thể cần thời gian lan truyền. App sử dụng `DefaultAzureCredential` hoặc managed identity credential phù hợp; kiểm tra phiên bản SDK và runtime. [Hướng dẫn Blob với managed identity](https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-access-azure-active-directory).
+Portal → Storage account → Data storage → Containers; App Service → Identity → System assigned; Storage container → Access Control (IAM). Role assignments may take time to propagate. The app can use `DefaultAzureCredential` or an appropriate managed identity credential; check the SDK and runtime version. See [Authorize Blob access with managed identity](https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-access-azure-active-directory).
 
-## Kiểm tra
+## Verification
 
-Đọc resource configuration, identity, role assignment trực tiếp và kế thừa bằng Azure CLI; kiểm tra endpoint HTTP và anonymous access bằng request không mang credential. Quyền role chính xác không chứng minh code thực sự dùng identity: cần xem source/config và chứng cứ chạy. Nếu không có quyền xem source hoặc data plane thì CHƯA KIỂM TRA phần đó.
+Read resource configuration, identity, and direct/inherited role assignments with Azure CLI. Test the HTTP endpoint and anonymous blob access with a request that has no credentials. The correct role does not prove the code actually uses the identity; inspect source/configuration and runtime evidence. If source or data-plane access cannot be inspected, mark that criterion NOT CHECKED.
 
-## Xử lý lỗi / dọn dẹp
+## Troubleshooting and cleanup
 
-403: xem identity, scope, role data plane, network restrictions và thời gian lan truyền. 500: xem logs đã che secrets. Xóa App Service plan, app, storage và role dành riêng khi hết dùng; data mẫu sẽ bị xóa.
+For 403, inspect the identity, data-plane scope/role, network restrictions, and role propagation delay. For 500, inspect logs after redacting secrets. When finished, delete the App Service plan, app, Storage, and lab-specific role assignment; the sample data will be deleted.
 
-## Gợi ý theo cấp độ
+## Hints by level
 
-- Bắt đầu bằng một app mẫu ngôn ngữ bạn quen có endpoint `/health` và một endpoint đọc `welcome.txt`; thử local trước với dữ liệu giả.
-- Tách ba bước: cấp quyền cho identity, cấu hình tên account/container/blob không nhạy cảm, rồi code gọi Blob SDK. Tìm ví dụ [Azure Identity cho Python](https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/azure-hosted-apps) hoặc SDK ngôn ngữ bạn chọn. Không cần dùng connection string.
-- Nếu 403, xác minh principal ID, role data plane và scope, chờ quyền lan truyền rồi xem network; nếu 500, đọc log đã che secret. Trang default App Service không chứng minh app đã deploy.
+- Start with a small app in a language you know, with a `/health` endpoint and an endpoint that reads `welcome.txt`. Test locally with synthetic data first.
+- Separate the work into three steps: grant the identity access, configure the non-sensitive account/container/blob names, then call the Blob SDK from code. Find the [Azure Identity guide for Python](https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/azure-hosted-apps) or documentation for your chosen language. A connection string is not needed.
+- For 403, verify the principal ID, data-plane role, and scope; wait for propagation and then inspect networking. For 500, inspect logs after redacting secrets. The default App Service page does not prove your app was deployed.

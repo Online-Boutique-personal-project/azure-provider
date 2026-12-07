@@ -1,27 +1,27 @@
-# Lab 01 — Resource group, tags và resource lock
+# Lab 01 — Resource Groups, Tags, and Resource Locks
 
-**Thời gian:** 30–45 phút. **Mục tiêu:** hiểu phạm vi resource group, metadata và khóa bảo vệ.
+**Time:** 30–45 minutes. **Goal:** Understand resource group scope, metadata, and deletion protection.
 
-## Tình huống
+## Scenario
 
-Bạn chuẩn bị một không gian riêng cho dự án học tập. Nhóm cần nhận diện chi phí theo dự án và hạn chế xóa nhầm resource group.
+You are setting up an isolated space for a learning project. The team needs to identify project costs and reduce the chance of deleting the wrong resource group.
 
-## Yêu cầu
+## Requirements
 
-- Tạo resource group `rg-azurelab-01` trong subscription Students, chọn một region được phép.
-- Đặt tags trên resource group: `project=azure-labs`, `environment=lab`, `owner=student`.
-- Tạo lock loại **CanNotDelete** trên chính resource group, tên `protect-lab`.
-- Quan sát trên Portal resource group, tags và lock. Giải thích vì sao lock không thay thế phân quyền RBAC.
+- Create resource group `rg-azurelab-01` in the Students subscription, using an allowed region.
+- Add these tags to the resource group: `project=azure-labs`, `environment=lab`, `owner=student`.
+- Add a **CanNotDelete** lock named `protect-lab` to the resource group.
+- In the portal, inspect the resource group, tags, and lock. Explain why a lock does not replace RBAC permissions.
 
-## Kiểm tra
+## Verification
 
-Gửi tên resource group và cho biết đã hoàn thành. Người kiểm tra dùng `az group show -n rg-azurelab-01` và `az lock list --resource-group rg-azurelab-01`; xác nhận đúng subscription, tags và scope của lock. Không xem được lock vì thiếu quyền sẽ được báo riêng.
+Share the resource group name and confirm when you are done. The reviewer will use `az group show -n rg-azurelab-01` and `az lock list --resource-group rg-azurelab-01` to verify the subscription, tags, and lock scope. If the lock cannot be inspected due to missing permissions, that will be reported separately.
 
-## Câu hỏi
+## Questions
 
-1. Tag ở resource group có tự xuất hiện trên mọi tài nguyên bên trong không?
-2. Lock CanNotDelete cho phép sửa tài nguyên không? Điều gì xảy ra khi xóa group?
+1. Are resource group tags automatically applied to every resource inside it?
+2. Does a CanNotDelete lock allow resources to be modified? What happens when you delete the group?
 
-## Dọn dẹp
+## Cleanup
 
-Trên Portal xóa lock trước, sau đó kiểm tra đúng group rồi xóa group. Nếu tiếp tục các lab, mỗi bài vẫn dùng group riêng.
+In the portal, remove the lock first, then verify the group name and delete the group. If you continue with other labs, use a separate group for each one.

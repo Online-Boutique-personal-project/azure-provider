@@ -1,74 +1,74 @@
-# Online Boutique trên Azure — lộ trình thực hành
+# Online Boutique on Azure — Hands-on Roadmap
 
-Dùng repo `../microservices-demo` làm ứng dụng, xây dần môi trường Azure và tự thực hiện theo yêu cầu. Azure Portal là đường chính cho Lab 01–03; Terraform, GitHub Actions, `kubectl` và CLI dùng ở các lab phù hợp. Đây là các đề bài có gợi ý và tài liệu tham khảo, không phải lời giải từng nút. Bạn có thể gửi lỗi đã che thông tin nhạy cảm để được hướng dẫn.
+Use the application in the `../microservices-demo` repository while incrementally building an Azure environment and completing each lab yourself. Azure Portal is the primary path for Labs 01–03; Terraform, GitHub Actions, `kubectl`, and the CLI are used where appropriate. These are assignments with hints and references, not click-by-click solutions. You can share errors after removing sensitive information to get help.
 
-## Bản đồ
+## Roadmap
 
-| Lab | Kết quả | Phụ thuộc |
+| Lab | Outcome | Prerequisites |
 | --- | --- | --- |
-| [00](00-chuan-bi.md) | Kiểm tra repo, account, chi phí và lập kế hoạch | Không |
-| [00A](00a-kind-helm.md) | Tự viết Helm chart và triển khai toàn bộ Boutique trên kind | 00; Docker, kind, kubectl, Helm |
-| [01](01-nen-tang.md) | Resource group, tags, budget, RBAC | 00 |
-| [02](02-mang-vm.md) | VNet, NSG, VM, cloud-init, HTTP | 01 |
-| [03](03-web-storage.md) | Web app mẫu, Blob Storage, identity | 01 |
-| [04](04-terraform-github.md) | Terraform state, PR plan, OIDC | 01; 02–03 hữu ích |
-| [05](05-aks-acr.md) | AKS + ACR, hai service gRPC | 04; nên hoàn thành 00A trước |
-| [06](06-ung-dung-ingress.md) | Đưa chart Boutique lên AKS, ingress, probes, HPA | 00A, 05; 09 để bàn giao GitOps |
-| [07](07-identity-database.md) | Workload Identity, Key Vault, database | 05; 06 hữu ích |
-| [08](08-monitoring-su-co.md) | Azure Monitor và troubleshooting | 05–06 |
-| [09](09-argocd-gitops.md) | Argo CD trên host và GitOps | 05; học trước phần GitOps của 06 |
-| [09A](09a-chuan-bi-observability.md) | Chuẩn bị Collector và trace backend local | Docker host |
-| [09B](09b-tailscale.md) | Tailscale kết nối AKS tới host | 05, 09A; trước 10 |
-| [10](10-observability-otel.md) | Observability trên host và tracing | 05, 06, 09 |
-| [11](11-devsecops.md) | DevSecOps, SBOM và GitOps | 04, 05, 09 |
-| [12](12-backup-recovery.md) | Backup và restore database mẫu | 05, 09 |
-| [13](13-dr-reliability.md) | DR, business continuity và SLO | 06, 09, 10, 12 |
-| [14](14-cloud-security-audit.md) | Cloud security, governance và audit | 01, 04–07 |
-| [15](15-dlp-data-governance.md) | DLP với dữ liệu giả; lab riêng | GitHub; AKS tùy chọn |
-| [16](16-data-platform.md) | Database, cache và broker; lab riêng | 05, 12 |
+| [00](00-preparation.md) | Check the repository, account, cost, and plan | None |
+| [00A](00a-kind-helm.md) | Write a Helm chart and deploy the complete Boutique on kind | 00; Docker, kind, kubectl, Helm |
+| [01](01-foundation.md) | Resource group, tags, budget, RBAC | 00 |
+| [02](02-network-vm.md) | VNet, NSG, VM, cloud-init, HTTP | 01 |
+| [03](03-web-storage.md) | Sample web app, Blob Storage, identity | 01 |
+| [04](04-terraform-github.md) | Terraform state, PR plan, OIDC | 01; 02–03 recommended |
+| [05](05-aks-acr.md) | AKS + ACR, two gRPC services | 04; complete 00A first if possible |
+| [06](06-application-ingress.md) | Deploy the Boutique chart to AKS, Ingress, probes, HPA | 00A, 05; Lab 09 for GitOps handoff |
+| [07](07-identity-database.md) | Workload Identity, Key Vault, database | 05; 06 is useful |
+| [08](08-monitoring-troubleshooting.md) | Azure Monitor and troubleshooting | 05–06 |
+| [09](09-argocd-gitops.md) | Argo CD on the host and GitOps | 05; study the GitOps section of 06 first |
+| [09A](09a-observability-setup.md) | Prepare a local Collector and trace backend | Docker host |
+| [09B](09b-tailscale.md) | Connect AKS to the host with Tailscale | 05, 09A; before 10 |
+| [10](10-observability-otel.md) | Host-based observability and tracing | 05, 06, 09 |
+| [11](11-devsecops.md) | DevSecOps, SBOM, and GitOps | 04, 05, 09 |
+| [12](12-backup-recovery.md) | Back up and restore a sample database | 05, 09 |
+| [13](13-dr-reliability.md) | DR, business continuity, and SLOs | 06, 09, 10, 12 |
+| [14](14-cloud-security-audit.md) | Cloud security, governance, and audit | 01, 04–07 |
+| [15](15-dlp-data-governance.md) | DLP with synthetic data; standalone lab | GitHub; AKS optional |
+| [16](16-data-platform.md) | Database, cache, and broker; standalone lab | 05, 12 |
 
-## Quy ước
+## Conventions
 
-- Chỉ dùng resource group của lab. `MinoShoes` là resource group sẵn có, không dùng hay xóa cho dự án này.
-- Đề xuất group `rg-ob-lab` ở region subscription hỗ trợ; đặt tag `project=online-boutique`, `environment=lab`, `owner=student`. Tên Storage, ACR, Key Vault và web app cần duy nhất toàn Azure; tự chọn hậu tố chữ/số.
-- Lưu thông số không nhạy cảm trong ghi chú cá nhân: tên group, region, tên tài nguyên, tên branch và resource ID khi cần. Không lưu token, key, kubeconfig hoặc state vào Git. Không gửi secrets vào chat.
-- Mỗi lab: đọc tình huống, tự làm requirement, xem gợi ý khi cần; khi xong gửi tên tài nguyên và kết quả cần thiết. Người hướng dẫn kiểm tra bằng Azure CLI/API, `kubectl` và GitHub nếu có quyền; báo PASS, FAIL hoặc CHƯA KIỂM TRA kèm bằng chứng.
-- Trước khi tạo từng dịch vụ xem SKU, quota, region và chi phí. Budget là cảnh báo, không tự dừng chi tiêu. Stop VM trong Portal để deallocate khi không dùng; disk và các tài nguyên khác vẫn có thể tính phí. AKS, ACR, public IP, load balancer, monitoring và database có chi phí riêng.
-- Dự án dành cho học tập; một số lựa chọn tiết kiệm có giới hạn so với production. Không dùng dữ liệu thật. Kiểm tra quyền kế thừa và chỉ cấp quyền cần thiết tại scope nhỏ nhất phù hợp.
+- Use only the lab resource group. `MinoShoes` is an existing resource group; do not use or delete it for this project.
+- Suggested group: `rg-ob-lab` in a region supported by the subscription. Add tags `project=online-boutique`, `environment=lab`, `owner=student`. Storage, ACR, Key Vault, and web app names must be globally unique in Azure; choose an alphanumeric suffix.
+- Keep non-sensitive details in personal notes: group name, region, resource names, branch name, and resource IDs as needed. Never put tokens, keys, kubeconfig, or state in Git. Do not send secrets in chat.
+- For each lab, read the scenario, complete the requirements yourself, then use hints as needed. When finished, share the resource names and necessary results. The instructor checks with Azure CLI/API, `kubectl`, and GitHub when access is available, and reports PASS, FAIL, or NOT CHECKED with evidence.
+- Before creating each service, check SKU, quota, region, and cost. A budget is an alert and does not automatically stop spending. Stop a VM in Portal to deallocate it when unused; disks and other resources may still incur charges. AKS, ACR, public IPs, load balancers, monitoring, and databases have separate costs.
+- This project is for learning; some low-cost choices have limitations compared with production. Do not use real data. Check inherited permissions and grant only what is needed at the smallest suitable scope.
 
-## Dọn dẹp và kiểm tra chi phí
+## Cleanup and cost checks
 
-Trước khi xóa: đọc lại subscription, liệt kê tài nguyên, kiểm tra Terraform state, và xem các phụ thuộc. Hủy bằng Terraform đối với tài nguyên do Terraform quản lý theo lab 04; xóa group lab trên Portal khi đã chắc chắn chỉ chứa tài nguyên lab. AKS có thể tạo node resource group riêng: xác minh tài nguyên liên quan đã được dọn sau khi xóa cluster. Xóa các role assignment, app registration và federated credential dành riêng cho lab ở ngoài resource group. Budget ở subscription và state backend cũng có thể tồn tại riêng. Kiểm tra Key Vault soft-delete trước khi quyết định xử lý; không tự động purge. Kiểm tra Cost Management sau khi xóa vì dữ liệu chi phí có thể cập nhật trễ.
+Before deleting anything, recheck the subscription, list resources, inspect Terraform state, and review dependencies. Destroy Terraform-managed resources through Terraform as described in Lab 04; delete the lab group in Portal only after confirming it contains lab resources exclusively. AKS may create a separate node resource group: verify related resources are cleaned up after deleting the cluster. Remove lab-specific role assignments, app registrations, and federated credentials outside the resource group. A subscription-level budget and state backend may also exist separately. Check Key Vault soft-delete before deciding what to do; do not automatically purge. Check Cost Management after cleanup because cost data can be delayed.
 
-## Tài liệu chính thức
+## Official documentation
 
 - [Azure budgets](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets), [VM cloud-init](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/using-cloud-init)
-- [AKS và ACR](https://learn.microsoft.com/en-us/azure/aks/cluster-container-registry-integration), [AKS Workload Identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview)
-- [GitHub OIDC cho Azure](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect), [Azure Monitor containers](https://learn.microsoft.com/en-us/azure/azure-monitor/containers/container-insights-overview)
+- [AKS and ACR](https://learn.microsoft.com/en-us/azure/aks/cluster-container-registry-integration), [AKS Workload Identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview)
+- [GitHub OIDC for Azure](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect), [Azure Monitor for containers](https://learn.microsoft.com/en-us/azure/azure-monitor/containers/container-insights-overview)
 
-## Học nhiều ngày
+## Studying across multiple days
 
-Trước khi nghỉ hoặc khi dựng lại môi trường, xem [Tạm dừng và khôi phục](TAM-DUNG-VA-KHOI-PHUC.md). Tài liệu phân biệt stop/start với destroy/apply, liệt kê state, image và dữ liệu cần giữ, cùng các bước kiểm tra chi phí và khôi phục.
+Before taking a break or rebuilding the environment, read [Pause and Recovery](PAUSE-AND-RECOVERY.md). It distinguishes stop/start from destroy/apply and lists state, images, data, cost checks, and recovery steps.
 
-## Kiến trúc và bảo mật
+## Architecture and security
 
-Đọc [Kiến trúc và ma trận quyền](KIEN-TRUC-VA-QUYEN.md) trước khi tạo hạ tầng hoặc identity. Lộ trình đề xuất: 00, 00A, 01–05, 09, 06–08.
+Read [Architecture and Permissions Matrix](ARCHITECTURE-AND-PERMISSIONS.md) before creating infrastructure or identities. Suggested path: 00, 00A, 01–05, 09, 06–08.
 
-## Tách ứng dụng, Kubernetes và cloud
+## Separate the application, Kubernetes, and cloud
 
-- Repo ứng dụng `online-boutique`: giữ source code, Dockerfiles và quy trình build/publish image. Không cần viết lại 11 microservice để học Kubernetes.
-- Repo `k8s`: đặt Helm chart tự viết, values cho kind/AKS/EKS và cấu hình GitOps. Chart quản lý Deployment, Service và cấu hình workload; chỉ đưa khác biệt cloud vào values hoặc cấu hình riêng khi cần.
-- Repo `terraform`: tách stack/state theo provider, ví dụ `azure/` và `aws/`. Không dùng chung state hoặc credentials giữa provider.
-- Repo `labs`: giữ đề bài, thứ tự học và tiêu chí nghiệm thu; ghi rõ commit/tag của repo ứng dụng và chart dùng cho mỗi lần làm lab.
+- Application repository `online-boutique`: keep source code, Dockerfiles, and image build/publish workflows. You do not need to rewrite all 11 microservices to learn Kubernetes.
+- `k8s` repository: keep your own Helm chart, kind/AKS/EKS values, and GitOps configuration. The chart manages Deployments, Services, and workload configuration; put cloud-specific differences in values or separate configuration only where needed.
+- `terraform` repository: separate stacks/state by provider, for example `azure/` and `aws/`. Do not share state or credentials across providers.
+- `labs` repository: keep assignments, learning order, and acceptance criteria; record the application and chart commit/tag used for each lab.
 
-Giữ tên Service, dependency và smoke test nhất quán giữa AKS và EKS để so sánh được. Ingress/load balancer, identity, storage, network và Terraform vẫn là phần provider-specific; không cần ép chúng thành một abstraction chung. Lab 00A dùng kind trước để hoàn thành chart mà chưa phát sinh chi phí cloud.
+Keep Service names, dependencies, and smoke tests consistent across AKS and EKS so they can be compared. Ingress/load balancers, identity, storage, networking, and Terraform remain provider-specific; they do not need to be forced into one shared abstraction. Lab 00A uses kind first so you can complete the chart without cloud costs.
 
-## Các nhánh nâng cao sau AKS
+## Advanced tracks after AKS
 
-Sau 00–05, 09 và 06, làm 09A (Collector local), 09B (Tailscale), 10 (observability), 11 (DevSecOps), 12–14 (backup/DR/security) theo khả năng và thời gian. Lab 15–16 dùng workload mẫu riêng vì Online Boutique không bao phủ đầy đủ DLP hoặc database/broker. Thực hiện từng thành phần, kiểm tra headroom và chi phí trước khi thêm Pod/PVC; dùng dữ liệu giả và dọn tài nguyên sau mỗi buổi.
+After 00–05, 09, and 06, continue with 09A (local Collector), 09B (Tailscale), 10 (observability), 11 (DevSecOps), and 12–14 (backup/DR/security), as time and capacity allow. Labs 15–16 use separate sample workloads because Online Boutique does not cover DLP or database/broker topics in depth. Work on one component at a time, check resource headroom and cost before adding Pods/PVCs, use synthetic data, and clean up after each session.
 
-Argo CD chạy trên Kubernetes local của host; các backend observability chạy local khi khả thi. AKS phải kết nối ngược tới host qua mạng private để gửi OTLP; `kubectl port-forward` không cung cấp đường ngược đó. Xem Lab 09–10 trước khi cài.
+Argo CD runs on the host's local Kubernetes cluster; observability backends should run locally where practical. AKS needs private connectivity back to the host to send OTLP; `kubectl port-forward` does not provide that return path. Read Labs 09–10 before installing anything.
 
-Kết nối trace AKS → Collector host dùng phương án [Tailscale Lab 09B](09b-tailscale.md); Argo CD kết nối API AKS là luồng riêng và vẫn cần thiết lập quyền và mạng theo Lab 09.
+For AKS → host Collector traces, use the [Tailscale approach in Lab 09B](09b-tailscale.md). Argo CD → AKS API is a separate flow and still needs network and permissions configured as described in Lab 09.
 
-Kiểm tra từng chặng: báo tên tài nguyên và yêu cầu đã hoàn thành; người hướng dẫn dùng CLI/API/Kubernetes/GitHub phù hợp và báo PASS/FAIL/CHƯA KIỂM TRA kèm bằng chứng. Không yêu cầu script chấm tự động.
+At each checkpoint, report resource names and completed requirements. The instructor checks with the appropriate CLI/API/Kubernetes/GitHub access and reports PASS/FAIL/NOT CHECKED with evidence. Automated grading scripts are not required.

@@ -1,27 +1,27 @@
-# Lab 16 — Vận hành database, cache và message broker (lab riêng)
+# Lab 16 — Operating a Database, Cache, and Message Broker (Standalone Lab)
 
-**Thời gian:** 4–6 giờ qua nhiều buổi. **Phụ thuộc:** Lab 05 và kiến thức backup Lab 12; namespace/dữ liệu riêng. **Chi phí:** pods, PVC và disk; chạy từng thành phần trong giờ học, không bật dịch vụ managed đắt theo mặc định.
+**Time:** 4–6 hours across multiple sessions. **Prerequisites:** Lab 05 and backup knowledge from Lab 12; a separate namespace and data. **Cost:** Pods, PVCs, and disks. Run one component at a time during study; do not enable expensive managed services by default.
 
-## Tình huống
+## Scenario
 
-Một hệ thống xử lý đơn hàng giả sử dụng database lưu record, Redis cache và message broker cho xử lý bất đồng bộ. Đây là workload mẫu riêng; không tuyên bố Online Boutique đã có pipeline này.
+A synthetic order-processing system uses a database for records, Redis as a cache, and a message broker for asynchronous processing. This is a separate sample workload; it does not imply that Online Boutique already has this pipeline.
 
-## Yêu cầu
+## Requirements
 
-1. Vẽ kiến trúc producer → broker → consumer → database và đường đọc cache; mô tả ownership, delivery semantics và trường hợp lỗi. Chọn các image có nguồn/version rõ, scope RBAC/network riêng; giữ các Service nội bộ, secrets chỉ là demo.
-2. Triển khai database, Redis và broker trong `data-lab`, có requests/limits, probes và persistent storage phù hợp. Thiết kế rõ dữ liệu nào ephemeral, dữ liệu nào persistent và reclaim policy. Ghi giới hạn cấu hình một replica.
-3. Dùng producer/consumer hoặc client mẫu đơn giản gửi các event giả có ID; chứng minh ghi dữ liệu và quan sát trạng thái queue. Thiết kế consumer idempotent theo event ID; giả lập gửi trùng và khởi động lại consumer, chứng minh không tạo record trùng trong điều kiện đã thiết kế. Không khẳng định exactly-once toàn hệ thống từ một demo.
-4. Đặt TTL cho cache; thay đổi dữ liệu nguồn, tái hiện cache stale và xử lý invalidation; ghi tradeoff. Ngắt một dependency trong namespace lab, xem retry/backoff và ảnh hưởng queue; khôi phục rồi xác minh dữ liệu.
-5. Backup/restore database theo Lab 12, kiểm tra metrics queue depth, xử lý lỗi và tài liệu runbook. Nêu khác biệt retention message, backup DB và replay event.
+1. Draw producer → broker → consumer → database and the cache-read path. Describe ownership, delivery semantics, and failure cases. Choose images with clear provenance/version; use separate RBAC/network scope and internal Services; use demo-only secrets.
+2. Deploy a database, Redis, and broker in `data-lab` with requests/limits, probes, and suitable persistent storage. Clearly identify ephemeral versus persistent data and reclaim policy. Record the limits of a single-replica setup.
+3. Use a simple producer/consumer or client to send synthetic events with IDs. Prove records are written and observe queue state. Make the consumer idempotent by event ID; simulate a duplicate event and consumer restart, then prove no duplicate record under the designed conditions. Do not claim system-wide exactly-once delivery from a demo.
+4. Set a cache TTL. Change source data, reproduce stale cache data, and handle invalidation; record tradeoffs. Disconnect one dependency in the lab namespace, inspect retry/backoff and queue impact, restore it, and verify the data.
+5. Back up/restore the database according to Lab 12. Inspect queue-depth metrics, failure handling, and the runbook. Explain the difference between message retention, database backup, and event replay.
 
-## Kiểm tra / dọn dẹp
+## Verification and cleanup
 
-Kiểm tra Service/NetworkPolicy, PVC, phiên bản, dữ liệu giả trước/sau sự cố, queue depth và log theo timestamps. Kiểm tra source/app logic và bằng chứng chạy để xác nhận idempotency; cấu hình một mình không đủ. Dọn workload và PVC/disk lab khi đã kiểm tra backup; bảo toàn bằng chứng không chứa secrets.
+Inspect Services/NetworkPolicy, PVCs, versions, synthetic data before/after failures, queue depth, and timestamped logs. Inspect source/app logic and runtime evidence to verify idempotency; configuration alone is not enough. After checking backups, delete lab workloads and PVCs/disks; preserve evidence that contains no secrets.
 
-## Gợi ý theo cấp độ
+## Hints by level
 
-- **Bắt đầu:** chọn stack cụ thể PostgreSQL + Redis + RabbitMQ, triển khai lần lượt, không cần chạy cùng lúc khi thiếu tài nguyên. Dùng namespace riêng, Service ClusterIP; tìm image/chart và chính sách security phù hợp, pin version. Vẽ bảng port, PVC và readiness cho từng service.
-- **Dữ liệu:** tạo bảng `processed_events(event_id PRIMARY KEY, ...)` và xử lý insert trong transaction; producer gửi event giả có ID cố định hai lần. Tìm hiểu consumer acknowledgment và khi nào gửi ack sau commit. Cách này là minh họa idempotency cho DB, không bảo đảm exactly-once với mọi side effect.
-- **Cache:** tạo key với TTL, cập nhật DB mà không xóa cache để thấy dữ liệu stale, rồi thử invalidation. Ghi rõ tình huống race và TTL không bảo đảm consistency ngay lập tức.
-- **Broker:** dùng UI/client qua `kubectl port-forward` localhost; giới hạn user/vhost và quyền. Dừng consumer lab, quan sát queue, khởi động lại và đối chiếu ID đã xử lý. Không public broker; không dùng password mặc định ngoài môi trường demo.
-- **Khi lỗi:** xem `kubectl describe`, events, readiness, network policy và log đã che secret; nếu Pod Pending, kiểm tra PVC và node headroom trước khi tăng node. Đối chiếu với kết quả restore Lab 12.
+- **Start here:** Choose a specific stack such as PostgreSQL + Redis + RabbitMQ. Deploy components one at a time; do not run them all together if resources are limited. Use a separate namespace and ClusterIP Services. Select trusted images/charts, pin versions, and draw a table of ports, PVCs, and readiness checks.
+- **Data:** Create table `processed_events(event_id PRIMARY KEY, ...)`, and insert inside a transaction. Have a producer send the same synthetic ID twice. Learn about consumer acknowledgment and when to acknowledge after commit. This demonstrates idempotency for a database write; it does not guarantee exactly-once behavior for every side effect.
+- **Cache:** Add a key with TTL. Update the database without clearing the cache to observe stale data, then test invalidation. Record race conditions; TTL does not guarantee immediate consistency.
+- **Broker:** Use a UI/client through localhost `kubectl port-forward`. Restrict users/vhosts and permissions. Stop the lab consumer, observe the queue, restart it, and compare processed IDs. Do not expose the broker publicly; do not use default passwords outside a demo environment.
+- **When something fails:** Check `kubectl describe`, events, readiness, NetworkPolicy, and redacted logs. If a Pod is Pending, check PVCs and node capacity before adding nodes. Compare with the Lab 12 restore result.

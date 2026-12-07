@@ -1,38 +1,38 @@
-# Lab 05 — AKS, ACR và hai service gRPC
+# Lab 05 — AKS, ACR, and Two gRPC Services
 
-**Thời gian:** 2–3 giờ. **Phụ thuộc:** Lab 04 và Docker, Terraform, kubectl; nên hoàn thành Lab 00A để có chart và dependency map đã chạy trên kind. Cần quyền tạo AKS và ACR; kiểm tra quota/region. **Chi phí:** node VM, disk, ACR, mạng và logs dù chọn AKS Free tier.
+**Time:** 2–3 hours. **Prerequisites:** Lab 04; Docker, Terraform, kubectl; completing Lab 00A first is recommended so you have a chart and dependency map tested on kind. You need permission to create AKS and ACR; check quota and region. **Cost:** Node VMs, disks, ACR, networking, and logs may incur charges even with the AKS Free tier.
 
-## Tình huống
+## Scenario
 
-Tạo nền tảng AKS/ACR, rồi triển khai product catalog và recommendation service để so sánh cấu hình local với cloud. Lab 06 đưa toàn bộ Boutique lên AKS.
+Create the AKS/ACR foundation, then deploy product catalog and recommendation to compare the local configuration with the cloud. Lab 06 deploys all of Boutique to AKS.
 
-## Yêu cầu
+## Requirements
 
-1. Ước lượng requests từ manifest, chọn node count/size có thể chạy workload và system pods; không giả định SKU nhỏ nhất đủ. Tạo AKS bằng Terraform, node pool và identity phù hợp. Ghi tên cluster, resource group và node resource group. Không bật thành phần tính phí mà chưa xem estimate.
-2. Build image `productcatalogservice` và `recommendationservice` từ source repo, tag theo version/commit, push lên ACR với identity có quyền push riêng. Dùng kubelet managed identity và role kéo image tương ứng chế độ RBAC/ABAC của ACR; không bật admin user hoặc lưu registry password trong manifest.
-3. Tạo namespace lab, triển khai hai Deployment, ClusterIP Service và ServiceAccount; điều chỉnh image đến ACR và giữ probes/security context từ repo nếu phù hợp. Recommendation phải trỏ `productcatalogservice:3550`. Đối chiếu cấu hình với chart đã tự viết ở Lab 00A và ghi rõ khác biệt AKS; không sửa checkout gốc chưa được commit.
-4. Kiểm tra rollout, pod readiness, service endpoints, logs và gRPC bằng công cụ phù hợp với proto. Không coi `curl` HTTP vào cổng gRPC là kiểm tra chức năng. Nếu dùng debug pod, dùng image đáng tin cậy và xóa sau khi thử.
-5. Thực hành cố ý cấu hình sai image tag trên branch/manifest của lab, quan sát `ImagePullBackOff`, sửa và khôi phục readiness. Không xóa log hay tài nguyên ngoài lab.
+1. Estimate requests from the manifests and choose a node count/size that can run both the workload and system Pods; do not assume the smallest SKU is sufficient. Create AKS with Terraform, an appropriate node pool, and identity. Record the cluster, resource group, and node resource group names. Do not enable paid features before checking estimates.
+2. Build the `productcatalogservice` and `recommendationservice` images from source, tag them by version/commit, and push them to ACR using a dedicated push identity. Use the kubelet managed identity and the appropriate pull role for the ACR RBAC/ABAC mode. Do not enable the admin user or store registry passwords in manifests.
+3. Create a lab namespace and deploy two Deployments, ClusterIP Services, and ServiceAccounts. Point images to ACR and retain probes/security contexts from the repository where appropriate. Recommendation must use `productcatalogservice:3550`. Compare the configuration with your Lab 00A chart and record AKS-specific differences; do not modify uncommitted upstream checkout work.
+4. Check rollout, Pod readiness, Service endpoints, logs, and gRPC using an appropriate tool for the proto. An HTTP `curl` request to a gRPC port is not a functional test. If you use a debug Pod, choose a trusted image and remove it afterward.
+5. Intentionally use a wrong image tag on a lab branch/manifest, observe `ImagePullBackOff`, then fix it and restore readiness. Do not delete logs or resources outside the lab.
 
-## Gợi ý
+## Hints
 
-Đọc `src/productcatalogservice`, `src/recommendationservice`, `protos/demo.proto`, `kubernetes-manifests/*` và `release/kubernetes-manifests.yaml`. Kiểm tra Dockerfile, build context và kiến trúc node trước build. Microsoft mô tả [AKS–ACR integration](https://learn.microsoft.com/en-us/azure/aks/cluster-container-registry-integration); ABAC-enabled ACR dùng role repository reader, không dùng attach-acr thông thường. Truy cập API AKS và kubeconfig chỉ trên máy tin cậy, không commit kubeconfig.
+Read `src/productcatalogservice`, `src/recommendationservice`, `protos/demo.proto`, `kubernetes-manifests/*`, and `release/kubernetes-manifests.yaml`. Check Dockerfiles, build context, and node architecture before building. Microsoft's [AKS–ACR integration guide](https://learn.microsoft.com/en-us/azure/aks/cluster-container-registry-integration) explains the integration; ABAC-enabled ACR uses repository reader roles rather than the usual attach-acr flow. Access the AKS API and kubeconfig only from a trusted machine; never commit kubeconfig.
 
-## Kiểm tra
+## Verification
 
-Azure CLI đọc AKS, ACR, kubelet identity và RBAC; `kubectl` đọc namespace, deployments, pods, services, endpoints, events và rollout. Xác nhận kết quả gRPC hoặc log phù hợp; kiểm tra image digest/tag và nguồn registry. Không đủ kubeconfig hoặc quyền Kubernetes → CHƯA KIỂM TRA phần cluster. Không thể chứng minh từng bước sửa lỗi chỉ qua trạng thái cuối; giữ event/log làm bằng chứng.
+Use Azure CLI to inspect AKS, ACR, kubelet identity, and RBAC. Use `kubectl` to inspect the namespace, deployments, Pods, Services, endpoints, events, and rollouts. Confirm a gRPC result or appropriate logs; check image digest/tag and registry source. If kubeconfig or Kubernetes permissions are missing, mark the cluster portion NOT CHECKED. The final state alone cannot prove each failure/recovery step; keep event/log evidence.
 
-## Câu hỏi / dọn dẹp
+## Questions and cleanup
 
-- Kubelet identity kéo image khác identity ứng dụng truy cập Blob thế nào?
-- Vì sao readiness thành công không chứng minh mọi dependency và luồng nghiệp vụ hoạt động?
+- How does the kubelet identity that pulls images differ from the application identity used to access Blob?
+- Why does readiness not prove that every dependency and business flow works?
 
-Khi nghỉ, xem khả năng stop cluster theo tài liệu AKS và các giới hạn; disk/registry/network vẫn có thể tính phí. Kết thúc dự án, destroy cluster từ đúng Terraform state và kiểm tra node resource group.
+When pausing, check whether AKS supports stop/start and review its limitations; disks, registry, and networking may still incur charges. At project end, destroy the cluster from the correct Terraform state and inspect the node resource group.
 
-## Bổ sung bắt buộc — quản trị và cô lập
+## Required addition — administration and isolation
 
-Thiết kế AKS API trước khi tạo: private endpoint nếu có đường quản trị riêng; nếu dùng public trong lab, giới hạn authorized IP ranges khi cấu hình hỗ trợ, ghi IP quản trị và cách xử lý IP thay đổi. Bật Entra authentication và chọn mô hình Kubernetes/Azure RBAC; tạo principal kiểm tra có quyền đọc namespace lab thay vì dùng cluster-admin thường xuyên. Xem quyền hiện hành bằng `kubectl auth can-i` với identity thích hợp; không dùng impersonation trừ khi được phép.
+Design AKS API access before creation: use a private endpoint if you have a separate management path; if the lab uses a public API, restrict authorized IP ranges where supported, record the management IP, and plan for IP changes. Enable Entra authentication and choose Kubernetes/Azure RBAC; create a reviewer principal with read access to the lab namespace instead of routinely using cluster-admin. Use `kubectl auth can-i` with the appropriate identity to inspect permissions; do not impersonate another identity unless authorized.
 
-Chọn network plugin/policy hỗ trợ Kubernetes NetworkPolicy, xác định namespace, DNS, egress và traffic gRPC cần thiết trước khi thiết lập. Kiểm tra Pod Security admission và security context phù hợp từng service; không bật chính sách chặn toàn bộ khi chưa chứng minh luồng cần thiết. Tách quyền AKS control plane, kubelet pull, image push và workload.
+Choose a network plugin/policy that supports Kubernetes NetworkPolicy. Identify namespaces, DNS, egress, and required gRPC traffic before configuring policies. Check Pod Security admission and security contexts appropriate to each service; do not enable a blocking policy before proving the required flows. Separate AKS control plane, kubelet image-pull, image-push, and workload permissions.
 
-**Tiêu chí kiểm tra bổ sung:** xem API access, Entra/RBAC, role kubelet và registry mode; xác nhận principal kiểm tra không ghi workload theo quyền đã cấp, xem quyền kế thừa; kiểm tra effective policy bằng traffic thử hợp lệ và bị chặn. Nếu thiếu quyền hoặc không thể xác minh từ vị trí mạng của người kiểm tra, đánh dấu CHƯA KIỂM TRA.
+**Additional verification criteria:** inspect API access, Entra/RBAC, kubelet role, and registry mode. Confirm the reviewer principal cannot write workloads under the granted permissions and inspect inherited access. Test allowed and blocked traffic to verify effective policy. If permissions or the reviewer's network location prevent verification, mark NOT CHECKED.

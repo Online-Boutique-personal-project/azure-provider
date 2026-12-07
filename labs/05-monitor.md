@@ -1,26 +1,26 @@
-# Lab 05 — Azure Monitor và alert
+# Lab 05 — Azure Monitor and Alerts
 
-**Thời gian:** 45–60 phút. **Phụ thuộc:** Lab 03. **Mục tiêu:** đọc metric và cấu hình điều kiện cảnh báo.
+**Time:** 45–60 minutes. **Prerequisite:** Lab 03. **Goal:** Read a metric and configure an alert condition.
 
-## Tình huống
+## Scenario
 
-Nhóm cần phát hiện web app có phản hồi lỗi HTTP server trong giai đoạn thực hành.
+The team needs to detect server-side HTTP errors from the web app during the exercise.
 
-## Yêu cầu
+## Requirements
 
-- Mở Metrics của web app, chọn metric HTTP server errors (HTTP 5xx) và xem dữ liệu theo thời gian. Ghi lại khoảng thời gian và aggregation.
-- Tạo metric alert `lab-http5xx` nhắm đúng web app, điều kiện tổng HTTP 5xx lớn hơn 0 trong cửa sổ 5 phút, đánh giá mỗi 1 phút nếu Portal/SKU hỗ trợ. Bật alert; không bắt buộc action group để tránh gửi thông báo ngoài ý muốn.
-- Xem trang Alerts và giải thích khác biệt giữa alert rule được bật và một alert instance thực sự được kích hoạt. Không cần cố tình gây lỗi trên dịch vụ khác.
+- Open Metrics for the web app, select the HTTP server errors (HTTP 5xx) metric, and inspect the data over time. Record the time range and aggregation.
+- Create a metric alert named `lab-http5xx` scoped to the correct web app. Set the condition to total HTTP 5xx greater than 0 over a 5-minute window, evaluated every minute if supported by the portal/SKU. Enable the alert. An action group is optional; skip it to avoid sending notifications unintentionally.
+- Review the Alerts page and explain the difference between an enabled alert rule and an alert instance that has actually fired. Do not intentionally cause errors in another service.
 
-## Kiểm tra
+## Verification
 
-Gửi tên group và app. `az monitor metrics alert show -g <group> -n lab-http5xx` cho phép kiểm tra enabled, scopes, condition, window và frequency. `az monitor metrics list --resource <web-app-resource-id> --metric Http5xx` có thể dùng xem metric nếu tên metric khả dụng; xác nhận namespace/tên metric từ Portal hoặc `az monitor metrics list-definitions`. Không có alert instance không chứng minh rule sai khi chưa có lỗi.
+Share the resource group and app names. `az monitor metrics alert show -g <group> -n lab-http5xx` can verify whether the rule is enabled and inspect its scopes, condition, window, and frequency. `az monitor metrics list --resource <web-app-resource-id> --metric Http5xx` may show the metric if that name is available; confirm the namespace and metric name in the portal or with `az monitor metrics list-definitions`. The absence of an alert instance does not prove the rule is wrong if no error has occurred.
 
-## Câu hỏi
+## Questions
 
-1. Evaluation frequency và window size khác nhau thế nào?
-2. Vì sao alert rule đúng nhưng không có cảnh báo nào?
+1. How do evaluation frequency and window size differ?
+2. Why can a correct alert rule exist without any alerts?
 
-## Dọn dẹp
+## Cleanup
 
-Kiểm tra group trước khi xóa. Metric alert và các dịch vụ monitoring có thể phát sinh phí; xóa các tài nguyên lab sau khi hoàn tất.
+Review the resource group before deleting it. Metric alerts and monitoring services may incur charges; remove lab resources when finished.

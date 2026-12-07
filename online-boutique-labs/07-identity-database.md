@@ -1,32 +1,32 @@
-# Lab 07 — Workload Identity, Key Vault và database
+# Lab 07 — Workload Identity, Key Vault, and a Database
 
-**Thời gian:** 2–3 giờ. **Phụ thuộc:** AKS Lab 05; role assignment và federated credential cần quyền phù hợp. **Chi phí:** Key Vault, database, private DNS/network tùy chọn.
+**Time:** 2–3 hours. **Prerequisites:** AKS Lab 05; role assignments and federated credentials require appropriate permissions. **Cost:** Key Vault, database, and optional private DNS/networking.
 
-## Tình huống
+## Scenario
 
-Cho một workload Kubernetes truy cập Azure theo identity riêng và khảo sát cách tích hợp database thật.
+Give a Kubernetes workload its own Azure identity and explore how to integrate a real database.
 
-## Yêu cầu
+## Requirements
 
-1. Bật AKS OIDC issuer và Workload Identity; tạo user-assigned identity và federated credential khớp issuer, namespace và Kubernetes ServiceAccount. Gắn ServiceAccount và label cần thiết cho workload. Không tạo service principal client secret cho Pod.
-2. Tạo Key Vault riêng cho lab, RBAC model; tạo secret **giả**. Cấp workload identity quyền đọc cần thiết ở scope vault dành riêng cho lab, xem cả quyền kế thừa. Dùng một workload demo/ứng dụng đã có code Azure SDK để đọc secret; không in nội dung ra logs, HTTP hoặc terminal. Xác minh thành công bằng trạng thái hoặc marker không chứa secret.
-3. Tùy chọn sau khi xem phí: tạo Azure Database theo hỗ trợ subscription, hạn chế mạng và xác thực phù hợp. Nếu thiết kế private endpoint/VNet integration, tạo và kiểm tra private DNS/network liên quan. Kết nối ứng dụng demo và kiểm tra dữ liệu giả. Online Boutique gốc dùng Redis cho cart; không giả định nó đã hỗ trợ database Azure SQL/PostgreSQL mà chưa sửa hoặc chọn ứng dụng tương thích.
-4. Ghi vai trò Workload Identity và Key Vault CSI: có thể dùng SDK qua Workload Identity hoặc CSI để mount; chỉ chọn một luồng và kiểm chứng thực tế. Không dùng secret thật trong bài.
+1. Enable the AKS OIDC issuer and Workload Identity. Create a user-assigned identity and federated credential matching the issuer, namespace, and Kubernetes ServiceAccount. Attach the required ServiceAccount and label to the workload. Do not create a service-principal client secret for a Pod.
+2. Create a Key Vault dedicated to the lab using the Azure RBAC model; add a **synthetic** secret. Grant the workload identity the required read permission at the scope of the vault dedicated to the lab, and inspect inherited permissions. Use a demo workload or existing app code with the Azure SDK to read the secret. Do not print its contents to logs, HTTP, or the terminal. Verify success using a status or marker that does not contain the secret.
+3. Optional, after checking the cost: create an Azure Database supported by your subscription, with appropriate network restrictions and authentication. If using a private endpoint/VNet integration, create and verify the related private DNS/network setup. Connect a demo app and test with synthetic data. The original Online Boutique uses Redis for cart; do not assume it already supports Azure SQL/PostgreSQL without modifying it or selecting a compatible app.
+4. Document the roles of Workload Identity and Key Vault CSI. You can use the SDK through Workload Identity or mount a secret with CSI; choose one flow and verify it. Never use a real secret in this lab.
 
-## Gợi ý
+## Hints
 
-[AKS Workload Identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview) giải thích mapping service account và federated credential; kiểm tra issuer/subject/audience, service account annotation, pod label và role. 403 cần kiểm tra cả RBAC, network và thời gian lan truyền. Private endpoint không tự cấu hình DNS đúng cho mọi mạng.
+[AKS Workload Identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview) explains ServiceAccount mapping and federated credentials. Check issuer/subject/audience, ServiceAccount annotations, Pod labels, and roles. For 403, inspect RBAC, networking, and propagation delay. A private endpoint does not automatically configure DNS correctly for every network.
 
-## Kiểm tra
+## Verification
 
-Azure CLI/API đọc issuer, identity, federated credential, vault, networking và role; Kubernetes kiểm tra service account, pod spec và status. Xác nhận marker thành công mà không đọc secret. Database: kiểm tra network/DNS và kết quả truy vấn dữ liệu giả nếu có quyền. Cấu hình identity không chứng minh workload đã dùng identity nếu thiếu bằng chứng runtime.
+Use Azure CLI/API to inspect the issuer, identity, federated credential, vault, networking, and roles. Use Kubernetes to inspect the ServiceAccount, Pod spec, and status. Confirm success using a marker that does not expose the secret. For a database, check networking/DNS and the result of a synthetic-data query if authorized. Identity configuration alone does not prove that a workload used the identity; runtime evidence is required.
 
-## Dọn dẹp
+## Cleanup
 
-Xóa workload, role assignment và federated credential riêng; xóa database và các private endpoint/DNS khi hết dùng, xác nhận không chia sẻ. Key Vault có soft delete/purge protection; không purge tự động.
+Delete the workload, dedicated role assignment, and federated credential. Delete the database and private endpoints/DNS when no longer needed, after confirming they are not shared. Key Vault may use soft delete/purge protection; do not purge automatically.
 
-## Bổ sung bắt buộc — ranh giới identity
+## Required addition — identity boundaries
 
-Ghi bảng mapping namespace + Kubernetes ServiceAccount -> federated credential subject/audience -> user-assigned identity -> role + scope. Một workload dùng identity riêng theo nhu cầu; không dùng kubelet identity để đọc secret. Kiểm tra role kế thừa; vault lab chỉ chứa secret giả. Cấp `Key Vault Secrets User` ở vault scope cho phép đọc tất cả secret trong vault đó, nên dùng vault riêng và ghi nhận phạm vi; nếu cần phân tách sâu hơn, thiết kế scope/role và kiểm chứng theo tài liệu Azure.
+Record the mapping: namespace + Kubernetes ServiceAccount → federated credential subject/audience → user-assigned identity → role + scope. Give each workload its own identity as needed; do not use the kubelet identity to read secrets. Inspect inherited roles; the lab vault should contain only synthetic secrets. Assigning `Key Vault Secrets User` at the vault scope permits reading every secret in that vault, so use a dedicated vault and record the scope. If finer separation is required, design and verify the role/scope according to Azure documentation.
 
-Kiểm tra đường truy cập và DNS của vault/database: RBAC không biến public endpoint thành private. Nếu dùng private endpoint, kiểm tra DNS từ workload, route và public access theo chính sách. Chứng minh thao tác thành công bằng marker không lộ secret, và một identity không được cấp quyền bị từ chối; tách lỗi network với lỗi authorization.
+Check vault/database connectivity and DNS: RBAC does not make a public endpoint private. If using a private endpoint, verify DNS from the workload, routes, and public-access policy. Prove success with a marker that does not expose the secret, and prove that an identity without permission is denied. Distinguish network failures from authorization failures.

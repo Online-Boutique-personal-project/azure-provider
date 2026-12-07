@@ -1,44 +1,44 @@
-# Azure hands-on labs
+# Azure Hands-on Labs
 
-Bộ bài tập này tập trung vào thao tác trên Azure Portal. Mỗi bài gồm tình huống, tài nguyên cần tạo và tiêu chí chấm; bạn tự tìm đường thực hiện. Khi hoàn thành, gửi tên resource group và tên tài nguyên để kiểm tra bằng Azure CLI. Không gửi mật khẩu, token hoặc secret trong chat.
+These labs focus on working in the Azure portal. Each lab describes a scenario, the resources to create, and completion criteria; you choose how to carry it out. When finished, share the resource group and resource names so they can be checked with Azure CLI. Do not share passwords, tokens, or secrets in chat.
 
-## Cách làm
+## How to work through the labs
 
-1. Đọc đề và phần điều kiện của bài. Tự thao tác trên https://portal.azure.com/.
-2. Dùng subscription Azure for Students và một resource group riêng cho mỗi bài. Chọn region, SKU và kiểm tra giá trước khi tạo; nếu subscription hoặc quota không hỗ trợ, dừng và báo lại.
-3. Gửi tên resource group, tên tài nguyên và thông báo đã làm xong. Khi có phiên Azure CLI đã đăng nhập phù hợp, người kiểm tra xác nhận subscription và dùng các lệnh chỉ đọc trong bài. Kết quả sẽ ghi PASS/FAIL/không đủ quyền, kèm bằng chứng; lỗi truy cập không đồng nghĩa với làm sai.
-4. Khi đã kiểm tra xong, xem danh sách tài nguyên trong resource group rồi tự xóa resource group của bài trên Portal. Một số dịch vụ có soft delete hoặc tài nguyên nằm ngoài resource group; xem phần dọn dẹp của từng bài.
+1. Read the task and prerequisites, then complete it in the [Azure portal](https://portal.azure.com/).
+2. Use an Azure for Students subscription and a separate resource group for each lab. Choose a supported region and SKU, and check pricing before creating resources. Stop and report back if the subscription or quota does not support the task.
+3. Share the resource group and resource names when done. If an appropriately authenticated Azure CLI session is available, the reviewer will verify the subscription and run the read-only commands in the lab. Results will be marked PASS, FAIL, or INSUFFICIENT PERMISSIONS with evidence. An access error does not mean the resource was configured incorrectly.
+4. After verification, review the resources in the resource group and delete the lab group yourself in the portal. Some services have soft delete or resources outside the group; check each lab's cleanup notes.
 
-Bạn có thể kiểm tra subscription đang chọn bằng `az account show --output table`. Nếu có nhiều subscription, chọn đúng bằng `az account set --subscription <subscription-id>`; không cần đưa ID vào chat. Không chạy lệnh xóa được cung cấp bởi người khác khi chưa kiểm tra phạm vi.
+Check the selected subscription with `az account show --output table`. If you have multiple subscriptions, select the right one with `az account set --subscription <subscription-id>`. You do not need to share the ID in chat. Do not run a deletion command provided by someone else until you have checked its scope.
 
-## Lộ trình
+## Core learning path
 
-| Bài | Nội dung | Phụ thuộc |
+| Lab | Topic | Prerequisites |
 |---|---|---|
-| [01](labs/01-resource-group.md) | Resource group, tags, khóa | Không |
-| [02](labs/02-storage.md) | Storage account và blob | Không |
-| [03](labs/03-app-service.md) | App Service | Không |
-| [04](labs/04-key-vault.md) | Key Vault và managed identity | Lab 03 còn tài nguyên |
-| [05](labs/05-monitor.md) | Azure Monitor và alert | Lab 03 còn tài nguyên |
-| [06](labs/06-bicep.md) | Bicep và deployment | Azure CLI, Bicep |
+| [01](labs/01-resource-group.md) | Resource groups, tags, and locks | None |
+| [02](labs/02-storage.md) | Storage account and blob | None |
+| [03](labs/03-app-service.md) | App Service | None |
+| [04](labs/04-key-vault.md) | Key Vault and managed identity | Lab 03 resources must still exist |
+| [05](labs/05-monitor.md) | Azure Monitor and alerts | Lab 03 resources must still exist |
+| [06](labs/06-bicep.md) | Bicep and deployments | Azure CLI and Bicep |
 
-Các bài là bài thực hành do mình thiết kế theo mục tiêu bạn mô tả; chưa đối chiếu được từng mục của danh sách AZ-401 vì trang tham khảo không truy cập được. Không cần tạo Azure DevOps organization.
+These are hands-on exercises designed around the goals you described. I could not cross-check every item against the AZ-401 list because the reference page was unavailable. You do not need to create an Azure DevOps organization.
 
-## Bài bổ sung theo danh sách AZ-400
+## Additional labs based on the AZ-400 list
 
-| Bài | Nội dung | Phụ thuộc |
+| Lab | Topic | Prerequisites |
 |---|---|---|
-| [07](labs/07-container-apps.md) | Triển khai container lên Azure Container Apps | Không |
-| [08](labs/08-app-configuration.md) | Azure App Configuration và feature flag | Không |
-| [09](labs/09-load-testing.md) | Azure Load Testing với endpoint của bạn | Lab 03 hoặc 07 còn hoạt động |
-| [10](labs/10-github-deployment.md) | Triển khai App Service qua GitHub Actions | GitHub và Lab 03 |
+| [07](labs/07-container-apps.md) | Deploying to Azure Container Apps | None |
+| [08](labs/08-app-configuration.md) | Azure App Configuration and feature flags | None |
+| [09](labs/09-load-testing.md) | Azure Load Testing against your endpoint | Lab 03 or 07 resources must still exist |
+| [10](labs/10-github-deployment.md) | Deploying App Service with GitHub Actions | GitHub and Lab 03 |
 
-Các bài được thiết kế để tự làm theo yêu cầu, có gợi ý và tài liệu tham khảo; không hướng dẫn mọi thao tác tới mức bấm từng nút. Bắt đầu từ mục Gợi ý nếu chưa biết thao tác; nếu gặp lỗi hãy gửi bước đang làm và thông báo lỗi đã xóa thông tin nhạy cảm. Lệnh kiểm tra trong bài là gợi ý kiểm chứng; chưa phải script chấm tự động và không chứng minh tất cả tiêu chí nếu không có đủ quyền hoặc bằng chứng.
+These labs provide tasks, hints, and references, but do not give click-by-click instructions. If you are unsure how to proceed, start with the Hints section. If you encounter an error, share the step and a redacted error message. Verification commands are suggestions, not an automated grading script; they may not prove every criterion if the required permissions or evidence are unavailable.
 
-## Dự án tổng hợp
+## Capstone project
 
-Xem [thiết kế Azure Lab Store](DU-AN-AZURE.md) để hiểu các chặng, ma trận quyền và yêu cầu security. Đây là thiết kế dự án; các lab hiện tại chưa được chuyển thành một chuỗi dự án hoàn chỉnh.
+Read the [Azure Lab Store design](AZURE-PROJECT.md) for the stages, permission matrix, and security requirements. It is a project design, not yet a complete sequence of lab instructions or a deployed application. The current labs have not yet been converted into a complete end-to-end project.
 
-## Lộ trình Online Boutique trên Azure
+## Online Boutique on Azure
 
-Bắt đầu tại [Online Boutique trên Azure](online-boutique-labs/README.md): các bài từ nền tảng, mạng, identity đến Terraform, GitHub Actions, AKS và xử lý sự cố, dựa trên repo `../microservices-demo`.
+Start with [Online Boutique on Azure](online-boutique-labs/README.md). The labs cover foundations, networking, identity, Terraform, GitHub Actions, AKS, and troubleshooting, using the `../microservices-demo` repository.

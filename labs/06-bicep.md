@@ -1,34 +1,34 @@
-# Lab 06 — Triển khai Azure bằng Bicep
+# Lab 06 — Deploying Azure Resources with Bicep
 
-**Thời gian:** 60–90 phút. **Mục tiêu:** tạo tài nguyên có thể lặp lại và xem deployment history.
+**Time:** 60–90 minutes. **Goal:** Create repeatable resources and inspect deployment history.
 
-## Tình huống
+## Scenario
 
-Nhóm muốn tái tạo một storage account mà không phải nhập từng trường trên Portal. Bài này dùng CLI để triển khai vì mục tiêu là thực hành IaC.
+The team wants to recreate a storage account without entering every field in the portal. This lab uses the CLI because the goal is to practice infrastructure as code.
 
-## Yêu cầu
+## Requirements
 
-- Tạo group `rg-azurelab-06`. Viết file Bicep triển khai một StorageV2 account Standard_LRS trong region của group; tên account là parameter, hợp lệ và duy nhất.
-- Tắt blob anonymous access, bật HTTPS only và gắn tag `project=azure-labs` trên storage account.
-- Chạy `az deployment group what-if` để xem thay đổi, sau đó `az deployment group create` với deployment name `lab06`. Xem deployment history trên Portal và giải thích sự khác nhau giữa template, parameters và deployment.
-- Chạy triển khai lần thứ hai với cùng inputs và quan sát thay đổi. Không dùng secret làm parameter.
+- Create resource group `rg-azurelab-06`. Write a Bicep file that deploys a StorageV2, Standard_LRS account in the resource group's region. Make the account name a valid, unique parameter.
+- Disable anonymous blob access, require HTTPS, and add tag `project=azure-labs` to the storage account.
+- Run `az deployment group what-if` to review changes, then `az deployment group create` with deployment name `lab06`. Inspect deployment history in the portal and explain the difference between a template, parameters, and a deployment.
+- Run the deployment again with the same inputs and observe the changes. Do not use a secret as a parameter.
 
-Ví dụ khung lệnh (thay tên file và parameter theo file của bạn):
+Example command structure (replace the file name and parameter with yours):
 
-```bash
-az deployment group what-if --resource-group rg-azurelab-06 --template-file main.bicep --parameters storageName=<ten-account>
-az deployment group create --resource-group rg-azurelab-06 --name lab06 --template-file main.bicep --parameters storageName=<ten-account>
-```
+~~~bash
+az deployment group what-if --resource-group rg-azurelab-06 --template-file main.bicep --parameters storageName=<account-name>
+az deployment group create --resource-group rg-azurelab-06 --name lab06 --template-file main.bicep --parameters storageName=<account-name>
+~~~
 
-## Kiểm tra
+## Verification
 
-Gửi tên group và storage account. Người kiểm tra dùng `az deployment group show -g <group> -n lab06` để kiểm tra provisioning state; `az storage account show -g <group> -n <account>` để kiểm tra SKU, kind, tag, HTTPS và anonymous access. Cần xem file Bicep và kết quả lần chạy thứ hai để xác nhận các yêu cầu về source và tính lặp lại; deployment thành công một lần chưa đủ chứng minh.
+Share the resource group and storage account names. The reviewer will use `az deployment group show -g <group> -n lab06` to check provisioning state and `az storage account show -g <group> -n <account>` to check SKU, kind, tag, HTTPS, and anonymous access. The Bicep source and the second run are needed to verify the source and repeatability criteria; one successful deployment is not enough.
 
-## Câu hỏi
+## Questions
 
-1. `what-if` giúp phát hiện điều gì trước triển khai?
-2. Vì sao một lần triển khai thành công chưa đảm bảo mọi lần chạy đều không thay đổi?
+1. What can `what-if` reveal before deployment?
+2. Why does one successful deployment not guarantee that later runs will make no changes?
 
-## Dọn dẹp
+## Cleanup
 
-Xóa group sau khi kiểm tra và lưu source Bicep ở máy nếu muốn tiếp tục học. Không dùng dữ liệu quan trọng trong account lab.
+Delete the group after verification and keep the Bicep source locally if you want to continue learning. Do not store important data in the lab account.
