@@ -1,29 +1,29 @@
-# Lab 10 — GitHub Actions triển khai App Service
+# Lab 10 — Deploying App Service with GitHub Actions
 
-**Thời gian:** 90–120 phút. **Phụ thuộc:** Lab 03, GitHub repo bạn sở hữu, quyền thiết lập identity và role assignment. **Mục tiêu:** kết nối repo với Azure và quan sát CI/CD.
+**Time:** 90–120 minutes. **Prerequisites:** Lab 03, a GitHub repository you own, and permission to configure identities and role assignments. **Goal:** Connect a repository to Azure and inspect a CI/CD workflow.
 
-## Tình huống và yêu cầu
+## Scenario and requirements
 
-Nhóm muốn khi thay đổi ứng dụng trên branch chính, GitHub Actions triển khai một phiên bản mới đến App Service.
+The team wants GitHub Actions to deploy a new version to App Service when the application changes on the main branch.
 
-1. Tạo repo riêng chứa một web app nhỏ tương thích runtime của App Service trong Lab 03. Ứng dụng phải có trang trả về chuỗi `Azure lab 10`.
-2. Cấu hình GitHub Actions workflow build và deploy khi push lên branch chính hoặc chạy thủ công. Dùng OpenID Connect với `azure/login` và federated credential; cấp quyền Azure ở phạm vi tối thiểu cần để deploy. Không commit client secret hoặc publish profile.
-3. Chạy workflow, kiểm tra từng bước trong GitHub Actions và mở URL của web app để thấy nội dung mong đợi. Thay đổi chuỗi hiển thị, push và quan sát lần deploy tiếp theo.
-4. Ghi lại URL repo, tên workflow, run ID và tên web app để kiểm tra. Nếu policy của tenant không cho tạo application/federated credential hoặc cấp quyền, dừng và báo lỗi; không mở rộng quyền tùy tiện.
+1. Create a separate repository containing a small web app compatible with the runtime in Lab 03. The app must have a page that returns the text `Azure lab 10`.
+2. Configure a GitHub Actions workflow to build and deploy on pushes to the main branch or when run manually. Use OpenID Connect with `azure/login` and a federated credential. Grant only the minimum Azure permissions required to deploy. Do not commit a client secret or publish profile.
+3. Run the workflow, inspect each step in GitHub Actions, and open the web app URL to confirm the expected content. Change the displayed text, push again, and inspect the next deployment.
+4. Record the repository URL, workflow name, run ID, and web app name for review. If tenant policy prevents creating an application/federated credential or granting permissions, stop and report the error; do not broaden permissions arbitrarily.
 
-## Gợi ý tự làm
+## Hints
 
-Trên GitHub tạo repo → Settings → Secrets and variables → Actions để lưu các ID cấu hình cần thiết; chúng không thay thế phân quyền Azure. Trên Azure Portal tìm **Microsoft Entra ID → App registrations**, tạo app và federated credential có subject khớp repo/branch hoặc environment. Cấp role ở scope web app nếu thao tác deploy và quyền tenant cho phép. Trong workflow cấu hình `permissions: id-token: write` và `contents: read`; tên runtime, build và deploy phải khớp ứng dụng bạn chọn. Repo private cần cấp quyền đọc cho người kiểm tra nếu muốn đối chiếu GitHub.
+Create a repository in GitHub, then use Settings → Secrets and variables → Actions to store the required configuration IDs; these do not grant Azure permissions. In the Azure portal, find **Microsoft Entra ID → App registrations**, create an app and a federated credential whose subject matches the repository/branch or environment. Grant a role at the web app scope if the deployment flow and tenant permissions allow it. In the workflow, configure `permissions: id-token: write` and `contents: read`; runtime, build, and deployment settings must match your app. A private repository must grant the reviewer access if you want its GitHub configuration checked.
 
-Tham khảo [kết nối GitHub với Azure bằng OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect) và [deploy App Service với GitHub Actions](https://learn.microsoft.com/en-us/azure/app-service/deploy-github-actions).
+See [Connect GitHub to Azure with OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect) and [Deploy App Service with GitHub Actions](https://learn.microsoft.com/en-us/azure/app-service/deploy-github-actions).
 
-## Kiểm tra và câu hỏi
+## Verification and questions
 
-Trên Azure: `az webapp show -g <group> -n <app>` kiểm tra trạng thái và hostname, sau đó truy cập endpoint xem nội dung. Trên GitHub: xem workflow, trigger, OIDC permissions và run ID thành công; nếu không được cấp quyền xem repo thì ghi nhận chưa xác minh. Kiểm tra federated credential và role assignment cần quyền đọc Entra/RBAC; không in secrets. Endpoint đúng chưa đủ chứng minh deployment đến từ workflow đó.
+In Azure, `az webapp show -g <group> -n <app>` checks status and hostname; open the endpoint to confirm the content. In GitHub, inspect the workflow, trigger, OIDC permissions, and successful run ID. If the reviewer cannot access the repository, record that it was not verified. Checking the federated credential and role assignment requires Entra/RBAC read access; do not print secrets. A correct endpoint alone does not prove the workflow deployed it.
 
-- Vì sao OIDC giảm nhu cầu lưu credential dài hạn trong GitHub?
-- Vì sao workflow thành công chưa chắc người dùng đang thấy đúng phiên bản?
+- Why does OIDC reduce the need to store long-lived credentials in GitHub?
+- Why might a successful workflow not prove users are seeing the expected version?
 
-## Dọn dẹp
+## Cleanup
 
-Xóa role assignment, federated credential và app registration chỉ khi chúng được tạo riêng cho lab và không còn sử dụng; kiểm tra scope trước. Xóa tài nguyên Azure Lab 03 sau khi hoàn tất các bài phụ thuộc. Repo và workflow trên GitHub được quản lý riêng với Azure resource group.
+Remove role assignments, federated credentials, and app registrations only if they were created exclusively for this lab and are no longer used; check their scope first. Delete the Azure Lab 03 resources after all dependent exercises are complete. The GitHub repository and workflow are managed separately from the Azure resource group.
