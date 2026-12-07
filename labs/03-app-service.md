@@ -1,27 +1,27 @@
-# Lab 03 — App Service trên Portal
+# Lab 03 — App Service in the Portal
 
-**Thời gian:** 45–75 phút. **Mục tiêu:** phân biệt App Service plan và web app, quan sát cấu hình và endpoint.
+**Time:** 45–75 minutes. **Goal:** Distinguish an App Service plan from a web app, and inspect configuration and endpoints.
 
-## Tình huống
+## Scenario
 
-Một nhóm cần endpoint web để làm nền cho các bài identity và monitoring.
+A team needs a web endpoint as the basis for identity and monitoring exercises.
 
-## Yêu cầu
+## Requirements
 
-- Tạo group `rg-azurelab-03`, App Service plan và Web App chạy Linux với runtime được Portal hỗ trợ. Chọn SKU có thể dùng trên subscription và xem giá trước khi tạo; tên web app phải duy nhất.
-- Tạo application setting `LAB_ENVIRONMENT=student`. Không lưu mật khẩu trong setting này.
-- Từ trang Overview mở default domain; ghi lại HTTP status và nội dung hiển thị. Nếu trang mặc định hoạt động, chưa cần triển khai ứng dụng riêng.
-- Tìm phần logs, metrics và cấu hình runtime trên Portal; giải thích plan quyết định điều gì.
+- Create resource group `rg-azurelab-03`, an App Service plan, and a Linux Web App using a runtime supported in the portal. Choose an SKU supported by your subscription and check pricing first. The web app name must be unique.
+- Add application setting `LAB_ENVIRONMENT=student`. Do not store a password in this setting.
+- Open the default domain from the Overview page. Record the HTTP status and displayed content. If the default page works, you do not need to deploy a separate app yet.
+- Find the logs, metrics, and runtime configuration in the portal; explain what the plan determines.
 
-## Kiểm tra
+## Verification
 
-Gửi tên group và web app. Người kiểm tra dùng `az webapp show -g <group> -n <app>` để xem trạng thái, hostname và plan; `az webapp config show` để xem runtime; `az webapp config appsettings list` để kiểm tra tên và giá trị `LAB_ENVIRONMENT` mà không in các settings khác. Truy cập hostname để kiểm tra HTTP nếu môi trường cho phép. Một trang mặc định chỉ chứng minh web app phản hồi, chưa chứng minh ứng dụng riêng đã được deploy.
+Share the resource group and web app names. The reviewer will use `az webapp show -g <group> -n <app>` to inspect status, hostname, and plan; `az webapp config show` to inspect the runtime; and `az webapp config appsettings list` to check only the name and value of `LAB_ENVIRONMENT` without printing other settings. The hostname will be tested over HTTP if the environment permits. A default page proves only that the web app responds, not that a custom application has been deployed.
 
-## Câu hỏi
+## Questions
 
-1. Web app và App Service plan có quan hệ gì?
-2. Việc thay đổi application setting có ảnh hưởng đến tiến trình ứng dụng không?
+1. How are a web app and an App Service plan related?
+2. Can changing an application setting affect the running app process?
 
-## Dọn dẹp
+## Cleanup
 
-Giữ group để làm bài 04 và 05. Sau khi hoàn tất cả ba, kiểm tra tài nguyên rồi xóa group; plan có thể tính phí trong thời gian tồn tại.
+Keep the group for Labs 04 and 05. After completing all three, review the resources and delete the group. The plan may incur charges while it exists.

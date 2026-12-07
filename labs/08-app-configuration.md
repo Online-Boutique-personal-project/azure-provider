@@ -1,29 +1,29 @@
-# Lab 08 — App Configuration và feature flag
+# Lab 08 — App Configuration and Feature Flags
 
-**Thời gian:** 45–60 phút. **Mục tiêu:** phân biệt cấu hình và feature flag, thử bật/tắt tính năng.
+**Time:** 45–60 minutes. **Goal:** Distinguish configuration from feature flags and practice enabling/disabling a feature.
 
-## Tình huống và yêu cầu
+## Scenario and requirements
 
-Nhóm muốn kiểm soát việc phát hành chức năng mà không thay đổi mã nguồn mỗi lần bật hoặc tắt.
+The team wants to control a feature rollout without changing the source code each time the feature is turned on or off.
 
-1. Tạo `rg-azurelab-08` và một Azure App Configuration store. Chọn tier được subscription hỗ trợ và xem giá trước khi tạo.
-2. Tạo key-value `app:environment` với giá trị `lab` và label `dev`.
-3. Tạo feature flag `new-checkout`, ban đầu tắt. Quan sát thông tin của flag, sau đó bật rồi tắt lại; ghi nhận trạng thái cuối là tắt.
-4. Giải thích ứng dụng cần làm gì để trạng thái flag thực sự ảnh hưởng đến hành vi; bài này không yêu cầu triển khai ứng dụng đọc flag.
+1. Create `rg-azurelab-08` and an Azure App Configuration store. Choose a tier supported by your subscription and check pricing before creation.
+2. Create key-value `app:environment` with value `lab` and label `dev`.
+3. Create a feature flag named `new-checkout`, initially disabled. Inspect it, enable it, then disable it again; record that its final state is disabled.
+4. Explain what an application must do for the flag state to change its behavior. This lab does not require deploying an app that reads the flag.
 
-## Gợi ý tự làm
+## Hints
 
-Trên Portal tìm **App Configuration** → Create. Trong store tìm **Configuration explorer** cho key-value và **Feature manager** cho flag; giao diện có thể thay đổi tên mục. Label phân biệt các phiên bản cấu hình; một feature flag trong store không tự làm thay đổi ứng dụng nếu ứng dụng chưa tích hợp.
+In the portal, find **App Configuration** → Create. In the store, look for **Configuration explorer** for key-values and **Feature manager** for flags; the UI labels may change. A label distinguishes configuration variants. A feature flag in the store does not change an app unless the app integrates with it.
 
-Tham khảo [App Configuration quickstart trên Portal](https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-azure-app-configuration-create) và [feature management](https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-feature-management).
+See the [App Configuration portal quickstart](https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-azure-app-configuration-create) and [feature management](https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-feature-management).
 
-## Kiểm tra và câu hỏi
+## Verification and questions
 
-Gửi group và tên store. Kiểm tra tài nguyên bằng `az appconfig show -g <group> -n <store>`. Kiểm tra key và flag bằng `az appconfig kv show --name <store> --key 'app:environment' --label dev --auth-mode login` và `az appconfig feature show --name <store> --feature new-checkout --auth-mode login`. Các lệnh data plane cần RBAC dữ liệu, có thể chờ quyền lan truyền; báo không đủ quyền thay vì kết luận sai. Trạng thái cuối không chứng minh đã từng bật, cần lịch sử hoặc ghi nhận của bạn.
+Share the resource group and store names. Check the resource with `az appconfig show -g <group> -n <store>`. Check the key and flag with `az appconfig kv show --name <store> --key 'app:environment' --label dev --auth-mode login` and `az appconfig feature show --name <store> --feature new-checkout --auth-mode login`. Data-plane commands require data permissions, and role assignments may take time to propagate. Report insufficient permissions instead of concluding the resource is incorrect. The final state does not prove the flag was previously enabled; that requires history or your own notes.
 
-- Label có tác dụng gì?
-- Feature flag khác deployment mới như thế nào?
+- What is a label used for?
+- How is a feature flag different from a new deployment?
 
-## Dọn dẹp
+## Cleanup
 
-Xóa group sau khi kiểm tra. Store có thể dùng soft delete; kiểm tra chính sách và không purge tài nguyên ngoài lab.
+Delete the group after verification. The store may use soft delete; check the policy and do not purge resources outside the lab.

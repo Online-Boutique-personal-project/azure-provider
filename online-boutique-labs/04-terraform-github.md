@@ -1,41 +1,41 @@
-# Lab 04 — Terraform, remote state và GitHub Actions
+# Lab 04 — Terraform, Remote State, and GitHub Actions
 
-**Thời gian:** 2–3 giờ. **Phụ thuộc:** Lab 01, GitHub repo của bạn; các bài Portal giúp hiểu tài nguyên. **Chi phí:** storage state, ACR và tài nguyên bạn tạo; xem estimate trước apply.
+**Time:** 2–3 hours. **Prerequisites:** Lab 01 and a GitHub repository you own; the portal labs help explain the resources. **Cost:** State storage, ACR, and resources you create; review estimates before applying.
 
-## Tình huống
+## Scenario
 
-Nhóm cần mô tả hạ tầng có thể lặp lại, review thay đổi trước khi triển khai, dùng OIDC thay cho client secret dài hạn.
+The team wants repeatable infrastructure, reviewed changes before deployment, and OIDC instead of long-lived client secrets.
 
-## Yêu cầu
+## Requirements
 
-1. Tạo state storage và private container riêng, bật HTTPS, tắt anonymous access. Ghi cách bootstrap backend và vòng đời của nó. State có thể chứa bí mật: không commit state, plan có dữ liệu nhạy cảm, `.terraform/`, credentials hay kubeconfig.
-2. Tạo Terraform code trong workspace/repo riêng cho Azure; tạo group hạ tầng riêng, VNet/subnets và ACR. Dùng variables/output cần thiết, versions của Terraform/provider có kiểm soát. Không quản lý cùng resource đồng thời bằng hai state.
-3. Chạy `terraform fmt -check`, `init`, `validate`, `plan`; xem plan, apply sau khi hiểu thay đổi, chạy plan lại và giải thích drift/no changes. Remote backend dùng Microsoft Entra ID/OIDC nếu hỗ trợ môi trường, không hardcode access key.
-4. GitHub Actions: pull request chạy fmt, validate, plan; merge vào main mới có thể apply. Dùng environment có approval nếu khả dụng; giới hạn OIDC subject theo repo và ref/environment. Không cho untrusted fork PR dùng quyền Azure nhạy cảm. Quyền đọc state thường rộng hơn read-only vì state nhạy cảm; bảo vệ plan output/artifact.
-5. Tách identity PR và apply khi quyền yêu cầu khác nhau; apply chỉ có quyền cần cho tài nguyên và không cấp quyền tự sửa role assignment. Nếu chưa đủ quyền, mô tả chỗ cần người quản trị thay vì cấp Owner.
+1. Create a dedicated state storage account and private container, require HTTPS, and disable anonymous access. Document how the backend is bootstrapped and its lifecycle. State may contain secrets: do not commit state, plans containing sensitive data, `.terraform/`, credentials, or kubeconfig.
+2. Create Terraform code in a separate Azure workspace/repository. Create a dedicated infrastructure group, VNet/subnets, and ACR. Use appropriate variables/outputs and controlled Terraform/provider versions. Do not manage the same resource with two states at once.
+3. Run `terraform fmt -check`, `init`, `validate`, and `plan`. Review the plan, apply only after understanding the changes, run plan again, and explain drift/no changes. Use Microsoft Entra ID/OIDC for the remote backend if the environment supports it; do not hardcode an access key.
+4. In GitHub Actions, run fmt, validate, and plan on pull requests; allow apply only after merge to main. Use an environment with approval if available; restrict the OIDC subject to the repository and ref/environment. Do not give untrusted fork pull requests access to sensitive Azure permissions. State read access is often broader than read-only because state is sensitive; protect plan output/artifacts.
+5. Separate PR and apply identities when their permissions differ. Give apply only the permissions needed for resources and do not let it modify its own role assignments. If permissions are insufficient, document where an administrator is needed instead of granting Owner.
 
-## Gợi ý
+## Hints
 
-[Terraform azurerm backend](https://developer.hashicorp.com/terraform/language/backend/azurerm) mô tả backend và Entra/OIDC; [Azure OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect) mô tả federated identity. Xác nhận credential mode và quyền blob data plane cho backend, lock state, scope và branch protection. Không chạy apply trên PR.
+The [Terraform azurerm backend](https://developer.hashicorp.com/terraform/language/backend/azurerm) documents the backend and Entra/OIDC; [Azure OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect) explains federated identities. Verify credential mode, Blob data-plane permissions for the backend, state locking, scope, and branch protection. Never run apply from a pull request.
 
-## Kiểm tra
+## Verification
 
-Xem code, backend cấu hình không lộ bí mật, plan, state access và role; trên GitHub đối chiếu workflow trigger, `permissions`, federated subject và run PR/main. Nếu không có quyền repo, xác nhận Azure resource riêng và đánh dấu GitHub CHƯA KIỂM TRA. Azure CLI xác minh kết quả tài nguyên, không chứng minh chúng được tạo bởi đúng workflow.
+Inspect the code, backend configuration for secrets, plan, state access, and roles. In GitHub, check workflow triggers, `permissions`, federated subject, and PR/main runs. If you cannot access the repository, verify the Azure resource separately and mark GitHub NOT CHECKED. Azure CLI can verify resources but cannot prove they were created by the intended workflow.
 
-## Dọn dẹp
+## Cleanup
 
-Đọc plan destroy trước; destroy tài nguyên do state quản lý. Giữ backend đến khi state đã được xử lý an toàn; kiểm tra lock và bản backup theo chính sách, sau đó xóa backend nếu tạo riêng cho lab. Dọn app registration, federated credential và role assignment ngoài group.
+Review the destroy plan first; destroy only resources managed by the state. Keep the backend until the state is safely handled; check locks and backups according to policy, then delete the backend if it was created only for this lab. Clean up app registrations, federated credentials, and role assignments outside the group.
 
-## Bổ sung bắt buộc — identity, state và PR
+## Required addition — identity, state, and pull requests
 
-Trước khi làm, hoàn thành [ma trận quyền](KIEN-TRUC-VA-QUYEN.md) cho principal thực tế: bootstrap, plan, apply và build. Với backend ghi rõ group/account/container, owner, OIDC/Entra, role data plane và lock. Xác nhận backup/restore trước khi dùng dữ liệu cần giữ; cân nhắc tắt Shared Key sau khi xác nhận mọi công cụ dùng Entra. Với `plan` có locking, chỉ cấp Azure control-plane Reader không đủ cho state lease; quyền backend là quyền nhạy cảm và phải kiểm tra riêng.
+Before starting, complete the [permission matrix](ARCHITECTURE-AND-PERMISSIONS.md) for the actual principals: bootstrap, plan, apply, and build. For the backend, record group/account/container, owner, OIDC/Entra setup, data-plane role, and locking. Confirm backup/restore before using data that must be retained; consider disabling Shared Key after confirming all tools use Entra. For a locked plan, Azure control-plane Reader alone is insufficient for the state lease; backend permissions are sensitive and must be checked separately.
 
-PR không tin cậy chỉ chạy kiểm tra offline; không cấp OIDC hay state. PR nội bộ chỉ được plan khi đã xem xét code và chính sách repo; output/plan có thể chứa secrets. Phân biệt rõ plan chạy ở đâu, ai duyệt, quyền `id-token`, và `apply` chỉ xảy ra sau merge với environment/approval khi tính năng khả dụng. Pin actions theo SHA; test phân quyền và không dùng `pull_request_target` để chạy code PR với credentials.
+Untrusted pull requests should run offline checks only; do not give them OIDC or state access. Internal pull requests may run plan only after the code and repository policy have been reviewed; plan output may contain secrets. Clearly identify where plan runs, who approves it, which job has `id-token` permission, and ensure apply occurs only after merge with environment approval where supported. Pin actions by SHA; test permissions and do not use `pull_request_target` to run pull-request code with credentials.
 
-**Tiêu chí kiểm tra bổ sung:** đối chiếu federated subject, role và scope kế thừa; chứng minh state locking, quyền backend và PR ngoài luồng không nhận credentials; kiểm tra plan không apply và workflow apply chỉ chạy đúng điều kiện. Không có quyền GitHub/backend là CHƯA KIỂM TRA.
+**Additional verification criteria:** compare federated subject, role, and inherited scope; verify state locking and backend permissions, and confirm out-of-policy PRs receive no credentials. Confirm the plan does not apply and the apply workflow runs only under the intended conditions. If GitHub/backend access is unavailable, mark NOT CHECKED.
 
-## Gợi ý theo cấp độ
+## Hints by level
 
-- Vẽ hai lớp: backend bootstrap riêng và stack lab. Tạo backend bằng Portal trước khi cấu hình Terraform backend; ghi container, quyền Entra và vòng đời. Không đặt backend bên trong stack sẽ destroy.
-- Trước tiên viết Terraform chỉ cho resource group và VNet trong stack mới; sau khi hiểu `plan` mới thêm ACR. Nếu resource đã được tạo thủ công, chọn import có kiểm tra hoặc tạo group mới, không khai báo trùng rồi apply mù.
-- Chạy `fmt`/`validate` offline trong PR trước khi thêm OIDC plan. Đối chiếu repo, ref/environment và audience trong federated credential; lập identity plan/apply riêng rồi kiểm tra quyền backend/state lock. Không gửi state, plan hoặc token vào chat.
+- Draw two layers: a separate backend bootstrap and the lab stack. Create the backend in the portal before configuring the Terraform backend; record its container, Entra permissions, and lifecycle. Do not put the backend inside the stack that will be destroyed.
+- First write Terraform for only a resource group and VNet in a new stack. Add ACR after you understand the plan. If a resource was created manually, choose a reviewed import or create a new group; do not blindly declare a duplicate and apply.
+- Run offline fmt/validate checks on pull requests before adding OIDC plan. Compare the repository, ref/environment, and audience with the federated credential; create separate plan/apply identities and verify backend/state-lock permissions. Never share state, plans, or tokens in chat.
