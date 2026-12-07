@@ -1,86 +1,86 @@
-# Lab 00A — Tự dựng Online Boutique bằng Helm trên kind
+# Lab 00A — Build Online Boutique with Helm on kind
 
-**Thời gian:** 4–8 giờ, có thể chia nhiều buổi. **Phụ thuộc:** Lab 00; Docker, kind, kubectl và Helm trên máy local. **Chi phí Azure:** không tạo Azure resource. Docker image pull và tài nguyên máy local vẫn cần được tính đến.
+**Time:** 4–8 hours, split across sessions if needed. **Prerequisites:** Lab 00; Docker, kind, kubectl, and Helm on your local machine. **Azure cost:** No Azure resources are created. Pulling Docker images and using local machine resources still have a cost.
 
-## Mục tiêu
+## Goal
 
-Tự viết chart Kubernetes cho Online Boutique, triển khai từ một service đến toàn bộ luồng mua hàng trên kind, rồi chẩn đoán và khôi phục lỗi. Đây là bài học Kubernetes/Helm trước khi tạo AKS.
+Write your own Kubernetes chart for Online Boutique, deploy it on kind from one service through the complete shopping flow, then diagnose and recover from failures. This is a Kubernetes/Helm exercise before creating AKS.
 
-Trong lab này, “viết service” nghĩa là viết Kubernetes `Service` và `Deployment` cho các ứng dụng có sẵn. Không cần viết lại mã nguồn của 11 microservice. Giữ chart trong repo `k8s` nếu đã tách repo; nếu chưa, tiếp tục dùng chart tự viết hiện có dưới `microservices-demo/k8s-manifests/online-boutique`. Không sửa chart upstream `helm-chart/` hay manifests gốc.
+In this lab, “write the services” means writing Kubernetes `Service` and `Deployment` resources for the existing applications. You do not need to rewrite the source code for the 11 microservices. Keep your chart in the `k8s` repository if you have separated it; otherwise, continue using the custom chart at `microservices-demo/k8s-manifests/online-boutique`. Do not modify the upstream `helm-chart/` chart or original manifests.
 
-## Chuẩn bị
+## Preparation
 
-1. Xem `git status` ở từng repo và tạo branch học tập; không ghi đè thay đổi chưa commit.
-2. Đọc `flow.md`, README, `kubernetes-manifests/` và `release/kubernetes-manifests.yaml` trong repo Online Boutique. Dùng source manifests để hiểu probes, security context, ports và env; dùng release manifest để tra image đã build sẵn.
-3. Vẽ dependency map và ghi lại Service DNS, Service port, container port và image của từng workload. Chú ý `emailservice` có Service port 5000 nhưng container port 8080.
-4. Kiểm tra `helm version`, `kubectl version --client`, `kind version`, Docker và context hiện tại. Chỉ deploy lên cluster lab `kind-boutique-demo`; kiểm tra context trước mỗi lần chạy Helm.
-5. Tạo hoặc chọn chart riêng. Mỗi template sinh một resource; Deployment và Service là hai resource riêng. Dùng image tag cụ thể, không dùng `latest`.
+1. Check `git status` in each repository and create a learning branch. Do not overwrite uncommitted work.
+2. Read `flow.md`, the README, `kubernetes-manifests/`, and `release/kubernetes-manifests.yaml` in the Online Boutique repository. Use the source manifests to understand probes, security contexts, ports, and environment variables; use the release manifest to look up prebuilt images.
+3. Draw the dependency map and record each workload's Service DNS name, Service port, container port, and image. Note that `emailservice` has Service port 5000 and container port 8080.
+4. Check `helm version`, `kubectl version --client`, `kind version`, Docker, and the current context. Deploy only to the lab cluster `kind-boutique-demo`; verify the context before every Helm operation.
+5. Create or select a separate chart. Each template should render one resource; a Deployment and a Service are separate resources. Use a specific image tag, not `latest`.
 
-## Bài tập
+## Exercises
 
-### 1. Dựng chart và render
+### 1. Create and render the chart
 
-- Tạo `Chart.yaml`, `values.yaml` và `templates/`; thêm `values-kind.yaml` cho cấu hình local.
-- Khai báo values cho image, replica, port, env, resources, probes và Service. Không đưa secret vào values.
-- Chạy `helm lint` và `helm template`; đọc YAML đã render trước khi cài. Kiểm tra chart không render namespace/resource ngoài phạm vi lab.
+- Create `Chart.yaml`, `values.yaml`, and `templates/`; add `values-kind.yaml` for local configuration.
+- Define values for images, replicas, ports, environment variables, resources, probes, and Services. Do not put secrets in values.
+- Run `helm lint` and `helm template`, then inspect the rendered YAML before installing. Confirm the chart does not render a namespace or resources outside the lab scope.
 
-**Checkpoint:** chart lint được; người học có thể lần theo một giá trị từ `values.yaml` tới resource render.
+**Checkpoint:** The chart passes linting, and you can trace a value from `values.yaml` to a rendered resource.
 
-### 2. Triển khai service đầu tiên
+### 2. Deploy the first service
 
-- Viết Deployment và ClusterIP Service cho `productcatalogservice`.
-- Đặt selector Service khớp Pod labels; kiểm tra container port 3550, Service port 3550, image, probes, security context và resources.
-- Cài chart vào namespace `online-boutique`, kiểm tra rollout, Pod readiness, Service và EndpointSlice.
+- Write a Deployment and ClusterIP Service for `productcatalogservice`.
+- Make the Service selector match the Pod labels. Check container port 3550, Service port 3550, image, probes, security context, and resources.
+- Install the chart in namespace `online-boutique`. Check rollout status, Pod readiness, Service, and EndpointSlice.
 
-**Checkpoint:** Pod Ready và EndpointSlice trỏ tới Pod đúng cổng.
+**Checkpoint:** The Pod is Ready and the EndpointSlice points to the Pod on the expected port.
 
-### 3. Thêm backend theo dependency
+### 3. Add backend services by dependency
 
-Thêm mỗi workload riêng lẻ, render và kiểm tra trước khi nâng release:
+Add one workload at a time, rendering and inspecting the chart before upgrading the release:
 
-1. `currencyservice`, `shippingservice`, `paymentservice`, `emailservice` và `adservice`.
-2. `recommendationservice`, với `PRODUCT_CATALOG_SERVICE_ADDR=productcatalogservice:3550`.
-3. Redis và `cartservice`, ưu tiên giữ Service DNS `redis-cart` như manifest tham khảo, với `REDIS_ADDR=redis-cart:6379`. Nếu chọn tên khác, cập nhật env và ghi rõ lý do.
-4. `checkoutservice`, cấu hình địa chỉ của các backend mà nó gọi.
+1. `currencyservice`, `shippingservice`, `paymentservice`, `emailservice`, and `adservice`.
+2. `recommendationservice`, with `PRODUCT_CATALOG_SERVICE_ADDR=productcatalogservice:3550`.
+3. Redis and `cartservice`. Prefer the `redis-cart` Service DNS name used in the reference manifest, with `REDIS_ADDR=redis-cart:6379`. If you choose another name, update the environment variable and explain why.
+4. `checkoutservice`, configuring the addresses of the backends it calls.
 
-Với từng workload, kiểm tra Deployment selector, Pod labels, Service selector, `port`/`targetPort`, env, probes, image và resources. Redis dùng dữ liệu tạm thời trong lab này; ghi rõ dữ liệu mất khi Pod/storage bị thay.
+For each workload, check Deployment selectors, Pod labels, Service selectors, `port`/`targetPort`, environment variables, probes, image, and resources. Redis data is temporary in this lab; record that it will be lost if the Pod or storage is replaced.
 
-**Checkpoint:** các Service cần thiết có endpoints; cart kết nối Redis; recommendation kết nối product catalog.
+**Checkpoint:** Required Services have endpoints; cart connects to Redis; recommendation connects to product catalog.
 
-### 4. Thêm frontend và thử luồng mua hàng
+### 4. Add the frontend and test the shopping flow
 
-- Thêm frontend Deployment và ClusterIP Service; cấu hình đúng địa chỉ backend, probe `/_healthz`, security context và resources.
-- Khai báo `SHOPPING_ASSISTANT_SERVICE_ADDR` theo phiên bản ứng dụng dù không triển khai shopping assistant; giữ assistant tắt nếu service đó không nằm trong lab.
-- Truy cập bằng `kubectl port-forward`, không tạo LoadBalancer.
-- Dùng cùng session/cookie để xem sản phẩm, thêm sản phẩm vào cart và hoàn tất checkout. Ghi kết quả và log/bằng chứng khi lỗi.
-- Chỉ bật `loadgenerator` tùy chọn sau khi luồng thủ công chạy được.
+- Add a frontend Deployment and ClusterIP Service. Configure backend addresses, the `/_healthz` probe, security context, and resources.
+- Set `SHOPPING_ASSISTANT_SERVICE_ADDR` as required by the selected application version even if you do not deploy the shopping assistant; keep the assistant disabled if it is outside the lab scope.
+- Access the app with `kubectl port-forward`; do not create a LoadBalancer.
+- Reuse the same session/cookie to browse products, add an item to the cart, and complete checkout. Record the result and logs/evidence if a step fails.
+- Enable the optional `loadgenerator` only after the manual flow succeeds.
 
-**Checkpoint:** smoke test hoàn tất đơn và trả mã thành công; mọi Service cần dùng có EndpointSlice đúng.
+**Checkpoint:** The smoke test completes an order and returns a success code; every required Service has the expected EndpointSlice.
 
-### 5. Tạo lỗi và phục hồi
+### 5. Inject and recover from failures
 
-Thực hiện từng lỗi trên branch lab, ghi triệu chứng và ít nhất hai bằng chứng, rồi khôi phục cấu hình tốt:
+On a lab branch, introduce each failure separately, record symptoms and at least two pieces of evidence, then restore the working configuration:
 
-- Đổi selector Service để không còn khớp Pod labels; kiểm tra EndpointSlice và request tới Service.
-- Đổi `targetPort` của một backend sang cổng sai; kiểm tra vì sao Pod vẫn Ready nhưng luồng checkout lỗi.
-- Đổi image tag sang tag không tồn tại; quan sát `ImagePullBackOff`, sửa tag và đợi rollout thành công.
+- Change a Service selector so it no longer matches the Pod labels; inspect the EndpointSlice and request to the Service.
+- Change a backend `targetPort` to an incorrect port; explain why the Pod can remain Ready while checkout fails.
+- Set a nonexistent image tag; observe `ImagePullBackOff`, fix the tag, and wait for the rollout to recover.
 
-Sau mỗi lần khôi phục, chạy lại smoke test. Không xóa namespace, log hay resource ngoài lab.
+After each recovery, rerun the smoke test. Do not delete the namespace, logs, or resources outside the lab.
 
-## Kết quả cần lưu
+## Deliverables
 
-- Helm chart và values local trong repo Kubernetes đã chọn.
-- Dependency map, lệnh render/install/port-forward, kết quả smoke test và runbook ngắn cho ba lỗi.
-- Commit/tag của chart dùng để bắt đầu Lab 06; ghi repo và commit rõ ràng để AKS dùng đúng artifact.
+- The Helm chart and local values in the selected Kubernetes repository.
+- A dependency map, render/install/port-forward commands, smoke-test results, and a short runbook for the three failures.
+- The chart commit/tag to use in Lab 06. Record the repository and commit so AKS uses the intended artifact.
 
-## Dọn dẹp và câu hỏi
+## Cleanup and questions
 
-- Kiểm tra context và namespace trước khi gỡ release. `helm uninstall` không tự xóa namespace; xem tài nguyên còn lại trước khi xóa namespace riêng.
-- Vì sao Deployment không tự tạo Service? Vì sao Pod Ready chưa đủ để chứng minh Service DNS hay checkout hoạt động?
-- Khác biệt nào là cấu hình Kubernetes portable, và khác biệt nào chỉ cần ở AKS/EKS?
+- Check the context and namespace before uninstalling the release. `helm uninstall` does not delete the namespace; inspect resources before deleting the namespace separately.
+- Why does a Deployment not create a Service automatically? Why is Pod readiness insufficient to prove Service DNS or checkout works?
+- Which settings are portable Kubernetes configuration, and which are specific to AKS/EKS?
 
-## Tham khảo
+## References
 
 - [Helm chart templates](https://helm.sh/docs/topics/charts/)
 - [Helm upgrade/install](https://helm.sh/docs/helm/helm_upgrade/)
-- Repo `microservices-demo`: `flow.md`, `kubernetes-manifests/`, `release/kubernetes-manifests.yaml` và `helm-chart/` (chỉ dùng để đối chiếu).
+- In the `microservices-demo` repository, use `flow.md`, `kubernetes-manifests/`, `release/kubernetes-manifests.yaml`, and `helm-chart/` for reference only.

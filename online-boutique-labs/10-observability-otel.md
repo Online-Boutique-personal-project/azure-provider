@@ -1,45 +1,45 @@
-# Lab 10 — Observability trên host kết nối AKS
+# Lab 10 — Observability on the Host Connected to AKS
 
-**Thời gian:** 3–5 giờ. **Phụ thuộc:** Lab 05, 06, 09, 09B; Docker host, Online Boutique trên AKS. **Chi phí:** tài nguyên host, AKS và đường truyền; Azure PVC, public endpoint hoặc backend managed nếu chọn có thể tính phí. Chạy từng thành phần theo khả năng máy.
+**Time:** 3–5 hours. **Prerequisites:** Labs 05, 06, 09, and 09B; Docker host and Online Boutique on AKS. **Cost:** Host resources, AKS, and network traffic; Azure PVCs, public endpoints, or managed backends may incur charges. Start one component at a time according to host capacity.
 
-## Kiến trúc và điều kiện mạng
+## Architecture and network requirements
 
-```text
-Host: Prometheus -> pull qua localhost port-forward/API -> metrics AKS
-Host: Grafana -> Prometheus + trace backend local
-AKS app -> OTLP -> Collector local -> trace backend local
-```
+~~~text
+Host: Prometheus -> pull through localhost port-forward/API -> AKS metrics
+Host: Grafana -> Prometheus + local trace backend
+AKS app -> OTLP -> local Collector -> local trace backend
+~~~
 
-Luồng metrics local → AKS có thể dùng `kubectl port-forward`, chỉ bind localhost và cần phiên tiếp tục chạy; port-forward không tự khám phá mọi Pod và chấm dứt khi Pod được chọn biến mất. Với node/pod metrics, cần nguồn metrics thực tế và quyền truy cập phù hợp; metrics-server/kubectl top không tự cung cấp Prometheus scrape endpoint có cùng ý nghĩa. Chọn từng target và chứng minh dữ liệu thay vì giả định.
+The local metrics → AKS flow may use `kubectl port-forward`, which binds only to localhost and requires the session to remain active. Port-forward does not automatically discover every Pod and ends if the selected Pod disappears. Node/Pod metrics require a real metrics source and appropriate access; metrics-server/`kubectl top` does not automatically provide a Prometheus scrape endpoint with the same meaning. Choose and prove each target instead of assuming coverage.
 
-Luồng traces đi theo chiều **AKS → host**: `kubectl port-forward` không làm AKS gọi được localhost của máy bạn. Dùng Tailscale egress proxy và tailnet policy theo [Lab 09B](09b-tailscale.md) làm đường private tới endpoint OTLP host, định tuyến/DNS, firewall, TLS và xác thực phù hợp. Không mở OTLP công khai để thử. Nếu chưa có kết nối private, dừng tiêu chí end-to-end, chạy thử Collector/backend bằng một ứng dụng trên host và ghi CHƯA KIỂM TRA trace từ AKS; có thể dùng một Collector trong AKS làm gateway tạm khi đã thiết kế đường truyền an toàn, nhưng Pod đó vẫn cần tài nguyên Azure.
+Traces flow in the **AKS → host** direction. Port-forward does not let AKS call localhost on your machine. Use a Tailscale egress proxy and tailnet policy from [Lab 09B](09b-tailscale.md) as a private route to the host OTLP endpoint, with appropriate routing/DNS, firewall, TLS, and authentication. Do not expose OTLP publicly for testing. If private connectivity is not available, stop the end-to-end trace criterion, test the Collector/backend with a host app, and mark an AKS trace NOT CHECKED. You may use a Collector inside AKS as a temporary gateway after designing a safe path, but that Pod still consumes Azure resources.
 
-## Yêu cầu
+## Requirements
 
-1. Lập bảng telemetry: source, protocol, chiều kết nối, nơi lưu, identity, retention, ước lượng host/chi phí và giới hạn host offline. Dữ liệu giả, không thu secret/PII. Kiểm tra CPU/RAM/disk trống trước; tắt khi nghỉ.
-2. Chạy Prometheus và Grafana trên host bằng Docker Compose hoặc local Kubernetes, pin phiên bản; UI bind localhost, không tạo public IP Azure. Chọn target có metrics thật trong AKS, truy cập qua forward có giới hạn và có xác thực cần thiết. Dashboard tối thiểu: target up, một metric workload thực có ý nghĩa, và Pod restarts/CPU/memory khi có nguồn metrics phù hợp. Ghi PromQL, units, thời gian. Retention ngắn và giới hạn dung lượng; local volume không phải backup.
-3. Chạy OTel Collector và trace backend nhỏ trên host (Docker/cluster local). Xem `src/frontend/main.go`: điều kiện tracing, địa chỉ collector thực tế, protocol và sampler. Sau khi có kết nối private AKS→host, cấu hình exporter và Collector xử lý trace; test request, xác nhận trace ID và parent/child spans qua service. Nếu backend không instrument thì bổ sung trên branch lab hoặc ghi rõ chỉ có frontend span. Collector không tự instrument ứng dụng.
-4. Tạo alert dựa trên tín hiệu có thật, cố tình sai endpoint collector hoặc ngừng forward, quan sát và khôi phục; phân biệt ứng dụng lỗi với đường telemetry lỗi. Nếu thêm Loki, chạy local sau khi kiểm tra resource, hạn chế retention và nhãn high cardinality. Không in telemetry nhạy cảm.
-5. Tắt máy host trong một khoảng ngắn, quan sát mất telemetry hoặc queue/drop tùy cấu hình; bật lại và ghi recovery. Không khẳng định dữ liệu mất đã tự được bù.
+1. Create a telemetry table: source, protocol, connection direction, storage location, identity, retention, estimated host/cost requirements, and host-offline limits. Use synthetic data; do not collect secrets/PII. Check free CPU/RAM/disk first and stop services when idle.
+2. Run Prometheus and Grafana on the host with Docker Compose or local Kubernetes, using pinned versions. Bind the UI to localhost; do not create an Azure public IP. Choose AKS targets that have real metrics, use a limited forward and required authentication. Create a minimal dashboard with target up, one meaningful workload metric, and Pod restarts/CPU/memory when a suitable source exists. Record PromQL, units, and time range. Keep retention short and storage limited; a local volume is not a backup.
+3. Run a small OTel Collector and trace backend on the host (Docker/local cluster). Read `src/frontend/main.go`: tracing conditions, actual Collector address, protocol, and sampler. After establishing private AKS-to-host connectivity, configure the exporter and Collector trace processing; send a request and verify trace ID and parent/child spans across services. If the backend is not instrumented, instrument it on a lab branch or record that only a frontend span exists. The Collector does not instrument the application by itself.
+4. Create an alert based on a real signal. Deliberately break the Collector endpoint or stop the forward, observe and recover; distinguish an app failure from a telemetry-path failure. If adding Loki, run it locally after checking resources, limiting retention, and avoiding high-cardinality labels. Do not print sensitive telemetry.
+5. Turn off the host briefly and observe missing telemetry or queue/drop behavior based on your configuration. Turn it back on and record recovery. Do not claim missing data was automatically backfilled.
 
-## Kiểm tra
+## Verification
 
-Gửi cấu hình không chứa secrets, Git revision, target, query và thời điểm request. Kiểm tra local container/pod, bind address, route, role API, config protocol và bằng chứng dashboard/traces; xác nhận cùng trace ID/parent-child mới gọi là distributed trace. Nếu không có tunnel private hoặc không truy cập được host, CHƯA KIỂM TRA end-to-end. Azure CLI không đủ chứng minh telemetry; cần bằng chứng local và Kubernetes.
+Share configuration without secrets, Git revision, targets, queries, and request time. Check local containers/Pods, bind address, route, API role, protocol configuration, and dashboard/trace evidence. Call it a distributed trace only when the same trace ID and parent/child relationships are visible. Without a private tunnel or access to the host, mark end-to-end tracing NOT CHECKED. Azure CLI alone cannot prove telemetry; local and Kubernetes evidence is required.
 
-## Dọn dẹp
+## Cleanup
 
-Dừng containers/forward/tunnel và bảo vệ local volumes. Nếu có agent/collector trên AKS, xóa theo scope lab; kiểm tra Azure resources và disk còn lại. Local host là mô hình học tập, không HA, mất khả năng quan sát khi máy tắt. [OTel gateway](https://opentelemetry.io/docs/collector/deploy/gateway/), [kubectl port-forward](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/) và [Prometheus storage](https://prometheus.io/docs/prometheus/latest/storage/).
+Stop containers/forwards/tunnels and protect local volumes. If an agent/collector was deployed to AKS, delete it within the lab scope; check for remaining Azure resources and disks. The local host is a learning setup, not HA, and observability is unavailable while the host is off. See [OTel gateway deployment](https://opentelemetry.io/docs/collector/deploy/gateway/), [kubectl port-forward](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/), and [Prometheus storage](https://prometheus.io/docs/prometheus/latest/storage/).
 
-## Nguồn metrics mặc định cho lab
+## Default metrics source for this lab
 
-Bắt đầu với **kube-state-metrics** một replica trong AKS để đọc trạng thái đối tượng (ví dụ Pod restart) qua Kubernetes API. Cài riêng với quyền đọc cần thiết, ClusterIP, tài nguyên nhỏ; dùng `kubectl port-forward` từ host tới Service và cấu hình Prometheus local scrape `127.0.0.1:<port>` ở cùng network namespace. Nếu Prometheus chạy trong Docker bridge, `127.0.0.1` của container không phải localhost host: chọn cấu hình mạng local phù hợp, không bind công khai; xác minh reachability từ chính container.
+Start with one `kube-state-metrics` replica in AKS to read Kubernetes object state (for example, Pod restarts) through the Kubernetes API. Install it separately with the required read permissions, ClusterIP, and low resource requests. Use `kubectl port-forward` from the host to its Service and configure local Prometheus to scrape `127.0.0.1:<port>` in the same network namespace. If Prometheus runs in a Docker bridge, `127.0.0.1` inside that container is not the host's localhost: choose an appropriate local network configuration without binding publicly, and verify reachability from the Prometheus container itself.
 
-Tiêu chí đầu: target `up`, metric restart cho Pod lab và một biểu đồ; test bằng một workload giả được phép restart. kube-state-metrics không đo mức sử dụng CPU/RAM. Đối với CPU/RAM, bắt đầu bằng `kubectl top` qua metrics-server để học/kiểm tra; muốn biểu đồ Prometheus thì thêm một nguồn metrics tài nguyên tương thích (ví dụ kubelet/cAdvisor hoặc collector được cấu hình đúng), với TLS/RBAC và kiểm tra version, không coi metrics-server là endpoint scrape thay thế. Nếu chỉ lấy một target qua forward, không khẳng định bao phủ mọi node. Forward có thể ngắt khi Pod đổi; theo dõi và khởi động lại.
+Initial criteria: target `up`, a restart metric for a lab Pod, and one graph; test with an authorized synthetic workload restart. kube-state-metrics does not measure CPU/RAM usage. For CPU/RAM, begin with `kubectl top` through metrics-server for learning/inspection. For Prometheus graphs, add a compatible resource-metrics source (for example, kubelet/cAdvisor or a correctly configured collector) with TLS/RBAC, and verify its version. Do not treat metrics-server as a drop-in scrape endpoint. A single forwarded target does not prove coverage of every node. Forwarding may break when a Pod changes; monitor and restart it.
 
-## Các bước phụ thuộc đã chỉnh
+## Updated dependency sequence
 
-1. Hoàn thành [Lab 09A](09a-chuan-bi-observability.md) để có Collector/backend local và trace giả.
-2. Hoàn thành [Lab 09B](09b-tailscale.md) để test đường AKS → host bằng debug Pod.
-3. Thực hành metrics host → AKS như trên; cấu hình frontend và xác nhận trace thực từ Online Boutique. Collector/backend config và protocol phải trùng hai đầu; chưa có backend spans thì không tính distributed trace.
+1. Complete [Lab 09A](09a-observability-setup.md) to prepare a local Collector/backend and synthetic trace.
+2. Complete [Lab 09B](09b-tailscale.md) to test the AKS → host path with a debug Pod.
+3. Practice host → AKS metrics as above; configure the frontend and verify a real Online Boutique trace. Collector/backend configuration and protocols must match at both ends. Without backend spans, do not call it a distributed trace.
 
-Tham khảo [kube-state-metrics](https://github.com/kubernetes/kube-state-metrics), [metrics-server](https://github.com/kubernetes-sigs/metrics-server) và [Collector configuration](https://opentelemetry.io/docs/collector/configuration/).
+References: [kube-state-metrics](https://github.com/kubernetes/kube-state-metrics), [metrics-server](https://github.com/kubernetes-sigs/metrics-server), and [Collector configuration](https://opentelemetry.io/docs/collector/configuration/).

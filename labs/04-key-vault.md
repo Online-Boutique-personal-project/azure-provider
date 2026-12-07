@@ -1,26 +1,26 @@
-# Lab 04 — Key Vault và managed identity
+# Lab 04 — Key Vault and Managed Identity
 
-**Thời gian:** 60–90 phút. **Phụ thuộc:** Lab 03. **Mục tiêu:** truy cập secret bằng identity của web app.
+**Time:** 60–90 minutes. **Prerequisite:** Lab 03. **Goal:** Access a secret using the web app's identity.
 
-## Tình huống
+## Scenario
 
-Ứng dụng cần một giá trị cấu hình nhưng nhóm không muốn đặt trực tiếp giá trị trong application settings.
+The application needs a configuration value, but the team does not want to put the value directly in application settings.
 
-## Yêu cầu
+## Requirements
 
-- Trong `rg-azurelab-03`, tạo Key Vault với tên duy nhất và mô hình phân quyền Azure RBAC. Tạo secret `lab-message` có giá trị mẫu không nhạy cảm.
-- Bật system-assigned managed identity cho web app bài 03. Cấp quyền đọc secrets phù hợp cho identity tại scope Key Vault. Để tạo secret hoặc role assignment, tài khoản của bạn cần quyền tương ứng; nếu thiếu quyền, ghi lại lỗi.
-- Thêm application setting `LAB_MESSAGE` bằng Key Vault reference trỏ tới secret. Trên Portal kiểm tra trạng thái reference đã resolve; không đưa giá trị thực vào chat.
+- In `rg-azurelab-03`, create a uniquely named Key Vault using the Azure RBAC permission model. Create a sample secret named `lab-message` with a non-sensitive value.
+- Enable a system-assigned managed identity on the Lab 03 web app. Grant that identity an appropriate role to read secrets at the Key Vault scope. Creating the secret or role assignment requires the corresponding permissions; if you lack them, record the error.
+- Add application setting `LAB_MESSAGE` as a Key Vault reference to the secret. In the portal, check whether the reference has resolved. Do not share the actual value in chat.
 
-## Kiểm tra
+## Verification
 
-Gửi tên web app, vault và group. Người kiểm tra dùng `az webapp identity show`, `az keyvault show`, và `az role assignment list --assignee-object-id <principal-id> --scope <vault-resource-id>` để đối chiếu principal, role và scope. Dùng `az webapp config appsettings list` lọc riêng `LAB_MESSAGE` để xem reference, không liệt kê các settings khác. Trạng thái resolve cần xem trên Portal hoặc API hỗ trợ; chỉ có reference và role assignment chưa chứng minh secret đã được resolve. Không đọc hoặc in giá trị secret.
+Share the web app, vault, and resource group names. The reviewer will use `az webapp identity show`, `az keyvault show`, and `az role assignment list --assignee-object-id <principal-id> --scope <vault-resource-id>` to compare the principal, role, and scope. Use `az webapp config appsettings list` filtered to `LAB_MESSAGE` to inspect the reference without listing other settings. Check resolution status in the portal or a supported API; a reference and role assignment alone do not prove that the secret resolved. Do not read or print the secret value.
 
-## Câu hỏi
+## Questions
 
-1. Managed identity khác service principal có client secret như thế nào?
-2. Vì sao role assignment mới tạo có thể chưa hoạt động ngay?
+1. How does a managed identity differ from a service principal with a client secret?
+2. Why might a newly created role assignment take time to become effective?
 
-## Dọn dẹp
+## Cleanup
 
-Giữ group cho Lab 05 nếu tiếp tục. Khi xóa group, Key Vault có thể còn ở trạng thái soft-deleted; tìm hiểu retention và purge protection trước khi quyết định xóa vĩnh viễn. Không purge vault ngoài lab.
+Keep the group for Lab 05 if you are continuing. When the group is deleted, the Key Vault may remain soft-deleted. Review retention and purge protection before deciding whether permanent deletion is appropriate. Do not purge vaults outside the lab.

@@ -1,27 +1,27 @@
-# Lab 02 — Storage account và blob
+# Lab 02 — Storage Accounts and Blobs
 
-**Thời gian:** 45–60 phút. **Mục tiêu:** phân biệt account, container, blob và xác thực bằng Entra ID.
+**Time:** 45–60 minutes. **Goal:** Distinguish an account, container, and blob, and authenticate with Entra ID.
 
-## Tình huống
+## Scenario
 
-Nhóm cần lưu một tệp báo cáo mẫu trong storage riêng và không cho phép truy cập blob ẩn danh.
+The team needs to store a sample report in private storage and prevent anonymous blob access.
 
-## Yêu cầu
+## Requirements
 
-- Tạo group `rg-azurelab-02` và Storage account loại StorageV2, Standard, LRS; tên account phải duy nhất toàn Azure.
-- Cấu hình account chỉ cho phép HTTPS và tắt truy cập ẩn danh blob ở cấp account.
-- Tạo container `reports` với mức truy cập private. Upload một tệp văn bản không nhạy cảm tên `hello.txt` có nội dung `Azure lab 02`.
-- Trên Portal dùng xác thực Microsoft Entra ID khi truy cập dữ liệu; nếu bị từ chối, tìm hiểu data-plane RBAC và cấp quyền phù hợp nếu bạn được phép. Không dùng account key để giải quyết bài này.
+- Create resource group `rg-azurelab-02` and a StorageV2, Standard, LRS storage account. The account name must be globally unique in Azure.
+- Configure the account to require HTTPS and disable anonymous blob access at the account level.
+- Create a private container named `reports`. Upload a non-sensitive text file named `hello.txt` containing `Azure lab 02`.
+- In the portal, use Microsoft Entra ID authentication to access the data. If access is denied, investigate data-plane RBAC and grant an appropriate role if you are authorized. Do not use an account key to complete this lab.
 
-## Kiểm tra
+## Verification
 
-Gửi tên resource group và storage account. Kiểm tra cấu hình bằng `az storage account show -g <group> -n <account>` và container/blob bằng `az storage container show --account-name <account> --name reports --auth-mode login` và `az storage blob show --account-name <account> --container-name reports --name hello.txt --auth-mode login`. Đọc nội dung cần quyền dữ liệu; thiếu quyền hoặc network restriction sẽ báo không kiểm tra được, không in secret hay key. Sự tồn tại của blob không chứng minh nội dung nếu chưa đọc được.
+Share the resource group and storage account names. Check the account with `az storage account show -g <group> -n <account>`, the container with `az storage container show --account-name <account> --name reports --auth-mode login`, and the blob with `az storage blob show --account-name <account> --container-name reports --name hello.txt --auth-mode login`. Reading content requires data permissions; missing permissions or network restrictions will be reported as not checked. Do not print secrets or keys. The blob's existence does not prove its contents if they cannot be read.
 
-## Câu hỏi
+## Questions
 
-1. Quyền quản lý storage account khác quyền đọc blob thế nào?
-2. Tắt anonymous access ảnh hưởng gì tới URL blob?
+1. How does permission to manage a storage account differ from permission to read blobs?
+2. What changes when anonymous access is disabled?
 
-## Dọn dẹp
+## Cleanup
 
-Xóa group sau khi kiểm tra. Xóa blob cũng xóa dữ liệu của bạn; chỉ dùng dữ liệu mẫu. Kiểm tra các tùy chọn soft delete nếu có.
+Delete the resource group after verification. Deleting the blob also deletes your data, so use only sample data. Check soft-delete settings if enabled.

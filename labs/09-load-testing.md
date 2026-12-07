@@ -1,29 +1,29 @@
 # Lab 09 — Azure Load Testing
 
-**Thời gian:** 60–90 phút. **Phụ thuộc:** endpoint thuộc quyền kiểm soát của bạn từ Lab 03 hoặc 07. **Mục tiêu:** tạo load test nhỏ, đọc kết quả và nhận diện giới hạn phép đo.
+**Time:** 60–90 minutes. **Prerequisite:** An endpoint you control from Lab 03 or 07. **Goal:** Run a small load test, interpret results, and recognize measurement limits.
 
-## Tình huống và yêu cầu
+## Scenario and requirements
 
-Nhóm muốn biết endpoint phản hồi thế nào với một lượng truy cập nhỏ trước khi triển khai thay đổi.
+The team wants to see how an endpoint responds to a small amount of traffic before deploying a change.
 
-1. Kiểm tra giá và quota của Azure Load Testing, đặt giới hạn chi phí phù hợp. Nếu dịch vụ không khả dụng cho subscription, ghi nhận lỗi và dừng.
-2. Tạo resource group `rg-azurelab-09` và Azure Load Testing resource. Tạo URL-based test đối với HTTPS endpoint do bạn sở hữu; dùng cấu hình nhỏ nhất Portal cho phép, thời gian ngắn và một engine instance nếu có tùy chọn.
-3. Chạy test một lần. Ghi tổng requests, tỷ lệ lỗi, response time percentile và thời gian chạy. Không chạy lặp hoặc tăng tải trước khi hiểu chi phí.
-4. Nếu có thể, kết nối server-side metrics của Azure resource đích để xem đồng thời tải và tài nguyên; ghi rõ nếu quyền hoặc loại resource không hỗ trợ.
+1. Check Azure Load Testing pricing and quota, and set a suitable cost limit. If the service is unavailable for your subscription, record the error and stop.
+2. Create resource group `rg-azurelab-09` and an Azure Load Testing resource. Create a URL-based test against an HTTPS endpoint you own; use the smallest configuration the portal allows, a short duration, and one engine instance if available.
+3. Run the test once. Record total requests, error rate, response-time percentiles, and duration. Do not repeat the test or increase load before understanding the cost.
+4. If possible, connect server-side metrics from the target Azure resource to observe its resources during the test. Record if permissions or resource type prevent this.
 
-## Gợi ý tự làm
+## Hints
 
-Trên Portal tìm **Azure Load Testing** → Create. Trong resource tìm **Tests** → Create → URL-based test, nhập URL của ứng dụng của chính bạn và xem cấu hình tải trước khi Run. Đảm bảo endpoint còn chạy và truy cập được trước khi tạo test. Xem tab kết quả sau khi run kết thúc; một test nhỏ không đủ để kết luận năng lực tối đa của ứng dụng.
+In the portal, find **Azure Load Testing** → Create. In the resource, choose **Tests** → Create → URL-based test, enter your own application URL, and review the load configuration before running it. Make sure the endpoint is running and reachable before creating the test. Review the results after the run completes; a small test cannot establish the application's maximum capacity.
 
-Tham khảo [tạo URL-based load test](https://learn.microsoft.com/en-us/azure/load-testing/quickstart-create-and-run-load-test) và [giá Azure Load Testing](https://azure.microsoft.com/pricing/details/load-testing/).
+See [Create a URL-based load test](https://learn.microsoft.com/en-us/azure/load-testing/quickstart-create-and-run-load-test) and [Azure Load Testing pricing](https://azure.microsoft.com/pricing/details/load-testing/).
 
-## Kiểm tra và câu hỏi
+## Verification and questions
 
-Gửi tên resource group, resource và test, cùng thời điểm chạy. Kiểm tra ARM resource bằng `az resource list -g <group> -o table`; dữ liệu test/run cần dùng API hoặc CLI extension hỗ trợ, hoặc xem trên Portal. Báo PASS cho resource khi tìm thấy; chỉ xác nhận run và metrics khi thực sự đọc được kết quả. Không suy ra hiệu năng từ việc resource tồn tại.
+Share the resource group, resource, test name, and run time. Verify the ARM resource with `az resource list -g <group> -o table`. Test/run data may require a supported API or CLI extension, or inspection in the portal. Mark the resource PASS if it is found; confirm the run and metrics only if you can read the actual results. Resource existence does not prove performance.
 
-- Percentile response time mô tả điều gì?
-- Tại sao một kết quả ít request không đủ chứng minh hệ thống chịu tải cao?
+- What does a response-time percentile describe?
+- Why can't a low-request test prove that a system handles heavy load?
 
-## Dọn dẹp
+## Cleanup
 
-Xóa resource group của load test sau khi kiểm tra; nếu endpoint được tạo riêng, dọn resource group của endpoint sau khi các lab phụ thuộc hoàn tất. Việc dừng test không tự xóa resource.
+Delete the load-testing resource group after review. If the endpoint was created just for the test, delete its resource group after all dependent labs are complete. Stopping a test does not delete its resources.
