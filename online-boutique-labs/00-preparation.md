@@ -31,4 +31,8 @@ The learner can explain the dependencies, image sources, endpoints, missing tool
 ## Questions
 
 - Why do two Deployments need separate Services? Why does a Running Pod not prove that the application works?
+Each Services belongs to a separated deployment. It contains routing policy to that deployment. A running pod don't stand for success on app because maybe in some case, we define the wrong labels, missing selector for deployment, so the app is still alive but can not connect to right component inside k8s structure.
+--> AI: Separate Services provide stable endpoints and routing rules for different groups of Pods. A Service selects Pods by labels; it does not connect directly to a Deployment. A Running Pod only shows that its containers have started. The Service selector could match no Pods, the application might not be ready, or a dependency or network path might be failing.
 - If a cluster is created and forgotten, which resources may continue to incur charges?
+maybe some feature, mode inside that clusters like SKU, network attached,...
+--> AI: Running AKS node VMs, managed disks, load balancers, public IPs, and NAT Gateways may incur charges. Resources that remain after the cluster is stopped or deleted—such as ACR, Storage, and Log Analytics—may also continue to incur charges. The exact resources and costs depend on the cluster configuration and selected SKUs.
