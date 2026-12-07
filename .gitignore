@@ -1,2 +1,4 @@
 .azure-cli/
 .serena/
+config.bat
+node_modules
